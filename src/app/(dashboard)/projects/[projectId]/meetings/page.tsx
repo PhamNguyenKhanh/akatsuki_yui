@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, CalendarClock } from "lucide-react";
+import { ArrowLeft, CalendarClock, FileText } from "lucide-react";
 import { ProjectMeetingsClient } from "@/components/meetings/project-meetings-client";
 import { ProjectStatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
@@ -56,6 +56,12 @@ export default async function ProjectMeetingsPage({ params }: ProjectMeetingsPag
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/projects/${project.id}/minutes`}>
+              <FileText className="h-4 w-4" />
+              <span>Biên bản họp</span>
+            </Link>
+          </Button>
           {canReadSchedule && (
             <Button asChild variant="outline" size="sm">
               <Link href={`/projects/${project.id}/schedule`}>

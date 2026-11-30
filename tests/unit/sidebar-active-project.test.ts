@@ -94,7 +94,7 @@ describe("Sidebar Active Project Dropdown", () => {
     vi.clearAllMocks();
   });
 
-  it("builds all 6 active project quick links when user has TASK_READ, SPRINT_READ, SCHEDULE_READ and MEETING_READ", () => {
+  it("builds all 7 active project quick links when user has TASK_READ, SPRINT_READ, SCHEDULE_READ and MEETING_READ", () => {
     const items = buildActiveProjectSubItems(ACTIVE_PROJECT, fullProjectMember.permissions);
 
     expect(items.map((i) => ({ key: i.key, label: i.label, href: i.href }))).toEqual([
@@ -127,6 +127,11 @@ describe("Sidebar Active Project Dropdown", () => {
         key: "meetings",
         label: "Cuộc họp (Meet)",
         href: `/projects/${ACTIVE_PROJECT.id}/meetings`,
+      },
+      {
+        key: "minutes",
+        label: "Biên bản họp",
+        href: `/projects/${ACTIVE_PROJECT.id}/minutes`,
       },
     ]);
   });
