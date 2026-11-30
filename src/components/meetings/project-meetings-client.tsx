@@ -10,6 +10,7 @@ import {
   Clock,
   Copy,
   ExternalLink,
+  FileText,
   Link2,
   ListPlus,
   Loader2,
@@ -506,6 +507,14 @@ export function ProjectMeetingsClient({
                                 >
                                   <ListPlus className="h-3.5 w-3.5" />
                                   <span>Tạo Task</span>
+                                </Link>
+                              </Button>
+                            )}
+                            {!isCancelled && (
+                              <Button asChild size="sm" variant="outline" title="Tạo biên bản họp">
+                                <Link href={`/projects/${projectId}/minutes?meetingId=${meeting.id}`}>
+                                  <FileText className="h-3.5 w-3.5" />
+                                  <span>Tạo biên bản</span>
                                 </Link>
                               </Button>
                             )}

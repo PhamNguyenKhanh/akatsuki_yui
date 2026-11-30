@@ -8,6 +8,7 @@ import {
   Calendar,
   CalendarClock,
   ExternalLink,
+  FileText,
   History,
   Layers,
   Target,
@@ -316,12 +317,20 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
             </Button>
           )}
           {canReadMeetings && (
-            <Button asChild size="sm" variant="outline">
-              <Link href={`/projects/${project.id}/meetings`}>
-                <Video className="h-4 w-4" />
-                Cuộc họp (Meet)
-              </Link>
-            </Button>
+            <>
+              <Button asChild size="sm" variant="outline">
+                <Link href={`/projects/${project.id}/meetings`}>
+                  <Video className="h-4 w-4" />
+                  Cuộc họp (Meet)
+                </Link>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link href={`/projects/${project.id}/minutes`}>
+                  <FileText className="h-4 w-4" />
+                  Biên bản họp
+                </Link>
+              </Button>
+            </>
           )}
           {canReadReports && (
             <Button asChild size="sm" variant="outline">
