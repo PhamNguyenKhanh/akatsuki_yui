@@ -49,6 +49,9 @@ model User {
   createdMeetLinks     ProjectMeetLink[]         @relation("UserCreatedMeetLinks")
   createdMeetings      ProjectMeeting[]          @relation("UserCreatedMeetings")
   meetingParticipants  ProjectMeetingParticipant[] @relation("UserMeetingParticipants")
+  updatedMinutesConfigs ProjectMinutesConfig[]   @relation("UserUpdatedMinutesConfig")
+  createdMeetingMinutes MeetingMinutes[]         @relation("UserCreatedMeetingMinutes")
+  updatedMeetingMinutes MeetingMinutes[]         @relation("UserUpdatedMeetingMinutes")
   activityLogs         ActivityLog[]
   auditLogs            AuditLog[]
   createdAt            DateTime         @default(now())
@@ -188,6 +191,8 @@ model Project {
   scheduleEntries ProjectScheduleEntry[]
   meetLinks       ProjectMeetLink[]
   meetings        ProjectMeeting[]
+  minutesConfig   ProjectMinutesConfig?
+  meetingMinutes  MeetingMinutes[]
   activityLogs    ActivityLog[]
   archivedAt    DateTime?
   createdAt     DateTime         @default(now())
@@ -645,6 +650,7 @@ model ProjectMeeting {
   meetLink     ProjectMeetLink?            @relation(fields: [meetLinkId], references: [id], onDelete: SetNull)
   createdBy    User                        @relation("UserCreatedMeetings", fields: [createdById], references: [id], onDelete: Restrict)
   participants ProjectMeetingParticipant[]
+  minutes      MeetingMinutes[]
 
   @@index([projectId, status, date, startMinute])
   @@index([projectId, startAt])
@@ -661,4 +667,53 @@ model ProjectMeetingParticipant {
 
   @@unique([meetingId, userId])
   @@index([userId])
+}
+
+model ProjectMinutesConfig {
+  id                  String   @id @default(uuid()) @db.Uuid
+  projectId           String   @unique @db.Uuid
+  classCode           String?  @db.VarChar(80)
+  proposedTitle       String?  @db.VarChar(250)
+  supervisingLecturer String?  @db.VarChar(150)
+  defaultLocation     String?  @db.VarChar(150)
+  studentRoster       Json     @default("[]")
+  updatedById         String?  @db.Uuid
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  updatedBy User?   @relation("UserUpdatedMinutesConfig", fields: [updatedById], references: [id], onDelete: SetNull)
+}
+
+model MeetingMinutes {
+  id                  String   @id @default(uuid()) @db.Uuid
+  projectId           String   @db.Uuid
+  meetingId           String?  @db.Uuid
+  createdById         String   @db.Uuid
+  updatedById         String?  @db.Uuid
+  title               String   @db.VarChar(250)
+  fileName            String   @db.VarChar(250)
+  meetingDate         DateTime @db.Date
+  startTime           String   @db.VarChar(10)
+  endTime             String   @db.VarChar(10)
+  durationText        String   @db.VarChar(100)
+  location            String   @db.VarChar(200)
+  supervisingLecturer String   @db.VarChar(150)
+  students            Json     @default("[]")
+  classCode           String   @db.VarChar(80)
+  proposedTitle       String   @db.VarChar(250)
+  guidanceContent     String   @db.Text
+  conclusion          String   @db.Text
+  lecturerSigner      String   @db.VarChar(150)
+  studentSigner       String   @db.VarChar(150)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  project   Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  meeting   ProjectMeeting? @relation(fields: [meetingId], references: [id], onDelete: SetNull)
+  createdBy User            @relation("UserCreatedMeetingMinutes", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy User?           @relation("UserUpdatedMeetingMinutes", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([projectId, meetingDate(sort: Desc), createdAt(sort: Desc)])
+  @@index([meetingId])
 }
