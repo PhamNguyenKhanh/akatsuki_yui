@@ -33,7 +33,7 @@ export function canActorEditMinutes(
   return project.members.some(
     (member) =>
       member.projectRole === ProjectMemberRole.LEADER ||
-      member.projectRole === ProjectMemberRole.MEMBER
+      member.projectRole === ProjectMemberRole.REVIEWER
   );
 }
 
