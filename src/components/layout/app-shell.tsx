@@ -10,6 +10,7 @@ import {
   CalendarRange,
   CheckSquare,
   ChevronDown,
+  FileDown,
   FileText,
   FolderKanban,
   History,
@@ -33,7 +34,7 @@ import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { logoutAction } from "@/modules/auth/auth.actions";
-import { PERMISSIONS } from "@/modules/authorization/constants";
+import { PERMISSIONS, ROLES, type RoleName } from "@/modules/authorization/constants";
 import type { AuthContext } from "@/types/auth";
 
 export interface SidebarActiveProject {
@@ -52,6 +53,7 @@ interface NavItem {
   label: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
+  requiredRole?: RoleName;
   requiredPermission?: string;
   requiredAnyPermissions?: string[];
 }
@@ -115,6 +117,12 @@ const NAV_ITEMS: NavItem[] = [
     href: "/admin/notifications/deliveries",
     icon: MailCheck,
     requiredPermission: PERMISSIONS.NOTIFICATION_DELIVERY_READ,
+  },
+  {
+    label: "Export Task Review",
+    href: "/admin/task-review-export",
+    icon: FileDown,
+    requiredRole: ROLES.ADMIN,
   },
   {
     label: "Hồ sơ cá nhân",
@@ -403,6 +411,9 @@ export function AppShell({
   }, [pathname, isProjectsRoute, isInActiveProjectSubRoute]);
 
   const visibleNavItems = NAV_ITEMS.filter((item) => {
+    if (item.requiredRole && !user.roles.includes(item.requiredRole)) {
+      return false;
+    }
     if (item.requiredPermission && !user.permissions.includes(item.requiredPermission as never)) {
       return false;
     }
