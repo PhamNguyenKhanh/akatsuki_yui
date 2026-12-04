@@ -4,10 +4,12 @@ import { auth } from "@/lib/auth";
 import { isAppError, unauthorizedError } from "@/lib/errors";
 import type { PermissionCode } from "@/modules/authorization/constants";
 import {
+  assertAdmin,
   assertAnyPermission,
   assertPermission,
   hasAnyPermission,
   hasPermission,
+  isAdmin,
   loadTrustedAuthContext,
 } from "@/modules/authorization/policy.service";
 import type { AuthContext } from "@/types/auth";
@@ -18,7 +20,8 @@ export async function requireActiveUser(): Promise<AuthContext> {
     throw unauthorizedError("Vui lòng đăng nhập để tiếp tục.", "AUTH_REQUIRED");
   }
   return loadTrustedAuthContext(session.user.id, {
-    expectedTokenVersion: typeof session.user.tokenVersion === "number" ? session.user.tokenVersion : -1,
+    expectedTokenVersion:
+      typeof session.user.tokenVersion === "number" ? session.user.tokenVersion : -1,
   });
 }
 
@@ -63,7 +66,8 @@ export async function requireActiveUserOrRedirect(): Promise<AuthContext> {
 
   try {
     context = await loadTrustedAuthContext(session.user.id, {
-      expectedTokenVersion: typeof session.user.tokenVersion === "number" ? session.user.tokenVersion : -1,
+      expectedTokenVersion:
+        typeof session.user.tokenVersion === "number" ? session.user.tokenVersion : -1,
     });
   } catch (error) {
     if (isAppError(error)) {
@@ -98,6 +102,20 @@ export async function requireAnyPermissionOrRedirect(
 ): Promise<AuthContext> {
   const context = await requireActiveUserOrRedirect();
   if (!hasAnyPermission(context, permissions)) {
+    redirect("/access-denied?reason=forbidden");
+  }
+  return context;
+}
+
+export async function requireAdmin(): Promise<AuthContext> {
+  const context = await requireActiveUser();
+  assertAdmin(context);
+  return context;
+}
+
+export async function requireAdminOrRedirect(): Promise<AuthContext> {
+  const context = await requireActiveUserOrRedirect();
+  if (!isAdmin(context)) {
     redirect("/access-denied?reason=forbidden");
   }
   return context;
