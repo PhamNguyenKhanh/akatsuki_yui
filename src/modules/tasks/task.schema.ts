@@ -1,5 +1,6 @@
 import { TaskPriority, TaskStatus } from "@prisma/client";
 import { z } from "zod";
+import { parseHcmEndDateInput, parseHcmStartDateInput } from "@/lib/timezone";
 import { isSafeHttpUrl, paginationQuerySchema, uuidSchema } from "@/lib/validations/common";
 
 export const MAX_REFERENCE_LINKS = 20;
@@ -65,17 +66,20 @@ export const referenceLinksSchema = z
     return deduped;
   });
 
-const requiredDateSchema = z.coerce
-  .date({ message: "Deadline không hợp lệ." })
-  .refine((value) => !Number.isNaN(value.getTime()), {
-    message: "Deadline không hợp lệ.",
-  });
+const requiredDateSchema = z.preprocess(
+  (raw) => parseHcmEndDateInput(raw),
+  z.coerce
+    .date({ message: "Deadline không hợp lệ." })
+    .refine((value) => !Number.isNaN(value.getTime()), {
+      message: "Deadline không hợp lệ.",
+    })
+);
 
 const optionalNullableDateSchema = z.preprocess(
   (raw) => {
     if (raw === undefined) return undefined;
     if (raw === null || raw === "") return null;
-    return raw;
+    return parseHcmStartDateInput(raw);
   },
   z
     .union([

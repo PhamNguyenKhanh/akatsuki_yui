@@ -116,6 +116,34 @@ export function hcmEndOfDay(ymd: string): Date {
 }
 
 /**
+ * Normalizes a date-only YYYY-MM-DD input string into 00:00:00.000+07:00 (Asia/Ho_Chi_Minh).
+ * Non-YMD inputs (e.g. full ISO timestamps with explicit time/offset or Date objects) pass through unchanged.
+ */
+export function parseHcmStartDateInput(raw: unknown): unknown {
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (isValidYmd(trimmed)) {
+      return hcmStartOfDay(trimmed);
+    }
+  }
+  return raw;
+}
+
+/**
+ * Normalizes a date-only YYYY-MM-DD input string into 23:59:59.999+07:00 (Asia/Ho_Chi_Minh).
+ * Non-YMD inputs (e.g. full ISO timestamps with explicit time/offset or Date objects) pass through unchanged.
+ */
+export function parseHcmEndDateInput(raw: unknown): unknown {
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (isValidYmd(trimmed)) {
+      return hcmEndOfDay(trimmed);
+    }
+  }
+  return raw;
+}
+
+/**
  * Adds a signed integer number of calendar days to a YYYY-MM-DD date.
  */
 export function addDaysToYmd(ymd: string, deltaDays: number): string {

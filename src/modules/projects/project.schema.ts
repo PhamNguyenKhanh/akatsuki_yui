@@ -1,5 +1,6 @@
 import { ProjectStatus } from "@prisma/client";
 import { z } from "zod";
+import { parseHcmEndDateInput, parseHcmStartDateInput } from "@/lib/timezone";
 import { isSafeHttpUrl, paginationQuerySchema, uuidSchema } from "@/lib/validations/common";
 
 const nullableTextSchema = (maxLength: number, fieldLabel: string) =>
@@ -41,11 +42,19 @@ const technologiesSchema = z
     return deduped;
   });
 
-const dateInputSchema = z.coerce
-  .date({ message: "Ngày không hợp lệ." })
-  .refine((value) => !Number.isNaN(value.getTime()), {
+const startDateInputSchema = z.preprocess(
+  (raw) => parseHcmStartDateInput(raw),
+  z.coerce.date({ message: "Ngày không hợp lệ." }).refine((value) => !Number.isNaN(value.getTime()), {
     message: "Ngày không hợp lệ.",
-  });
+  })
+);
+
+const endDateInputSchema = z.preprocess(
+  (raw) => parseHcmEndDateInput(raw),
+  z.coerce.date({ message: "Ngày không hợp lệ." }).refine((value) => !Number.isNaN(value.getTime()), {
+    message: "Ngày không hợp lệ.",
+  })
+);
 
 const optionalUuidSchema = z
   .union([uuidSchema, z.literal(""), z.null()])
@@ -76,8 +85,8 @@ export const createProjectSchema = z
     description: nullableTextSchema(5000, "Mô tả"),
     objectives: nullableTextSchema(5000, "Mục tiêu"),
     scope: nullableTextSchema(5000, "Phạm vi"),
-    startDate: dateInputSchema,
-    endDate: dateInputSchema,
+    startDate: startDateInputSchema,
+    endDate: endDateInputSchema,
     repositoryUrl: optionalRepositoryUrlSchema,
     technologies: technologiesSchema.default([]),
     templateId: optionalUuidSchema,
@@ -101,8 +110,8 @@ export const updateProjectSchema = z
     description: nullableTextSchema(5000, "Mô tả"),
     objectives: nullableTextSchema(5000, "Mục tiêu"),
     scope: nullableTextSchema(5000, "Phạm vi"),
-    startDate: dateInputSchema.optional(),
-    endDate: dateInputSchema.optional(),
+    startDate: startDateInputSchema.optional(),
+    endDate: endDateInputSchema.optional(),
     repositoryUrl: optionalRepositoryUrlSchema,
     technologies: technologiesSchema,
     templateId: optionalUuidSchema,

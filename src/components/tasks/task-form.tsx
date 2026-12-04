@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { formatHcmYmd } from "@/lib/timezone";
 import { createTaskAction, updateTaskAction } from "@/modules/tasks/task.actions";
 import type { TaskDetailDTO } from "@/modules/tasks/task.repository";
 import { createTaskSchema, updateTaskSchema } from "@/modules/tasks/task.schema";
@@ -28,7 +29,7 @@ function toDateInputValue(value: Date | string | null | undefined): string {
   if (!value) return "";
   const date = typeof value === "string" ? new Date(value) : value;
   if (Number.isNaN(date.getTime())) return "";
-  return date.toISOString().slice(0, 10);
+  return formatHcmYmd(date);
 }
 
 interface TaskFormValues {
