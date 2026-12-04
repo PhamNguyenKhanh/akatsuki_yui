@@ -2,7 +2,7 @@ import "server-only";
 import { UserStatus } from "@prisma/client";
 import { forbiddenError, unauthorizedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
-import type { PermissionCode, RoleName } from "@/modules/authorization/constants";
+import { ROLES, type PermissionCode, type RoleName } from "@/modules/authorization/constants";
 import type { AuthContext } from "@/types/auth";
 
 /**
@@ -93,5 +93,15 @@ export function assertPermission(context: AuthContext, permission: PermissionCod
 export function assertAnyPermission(context: AuthContext, permissions: PermissionCode[]): void {
   if (!hasAnyPermission(context, permissions)) {
     throw forbiddenError("Bạn không có quyền thực hiện thao tác này.");
+  }
+}
+
+export function isAdmin(context: AuthContext): boolean {
+  return context.roles.includes(ROLES.ADMIN);
+}
+
+export function assertAdmin(context: AuthContext): void {
+  if (!isAdmin(context)) {
+    throw forbiddenError("Chỉ quản trị viên (Admin) mới có quyền thực hiện thao tác này.");
   }
 }
