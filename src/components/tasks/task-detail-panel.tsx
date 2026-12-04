@@ -52,17 +52,22 @@ import type {
   TaskMentionableMemberDTO,
 } from "@/modules/tasks/task-comment.service";
 import type { TaskSubtaskDTO } from "@/modules/tasks/task-subtask.service";
+import { formatHcmDateTimeVi, formatHcmDateVi } from "@/lib/timezone";
 import type { TaskHistoryItemDTO } from "@/modules/tasks/task-history.repository";
 import type { ProjectTaskOptionDTO, TaskDetailDTO } from "@/modules/tasks/task.repository";
 
 function formatDateVi(value: Date | string | null): string {
   if (!value) return "Chưa thiết lập";
   const date = typeof value === "string" ? new Date(value) : value;
-  return new Intl.DateTimeFormat("vi-VN", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(date);
+  if (Number.isNaN(date.getTime())) return "Chưa thiết lập";
+  return formatHcmDateVi(date);
+}
+
+function formatDateTimeVi(value: Date | string | null): string {
+  if (!value) return "Chưa thiết lập";
+  const date = typeof value === "string" ? new Date(value) : value;
+  if (Number.isNaN(date.getTime())) return "Chưa thiết lập";
+  return formatHcmDateTimeVi(date);
 }
 
 interface TaskDetailPanelProps {
@@ -388,7 +393,7 @@ export function TaskDetailPanel({
                   task.isOverdue ? "font-semibold text-red-700" : "font-medium text-slate-900"
                 }
               >
-                {formatDateVi(task.deadline)}
+                {formatDateTimeVi(task.deadline)}
               </p>
             </div>
             <div>
@@ -400,7 +405,7 @@ export function TaskDetailPanel({
             <div>
               <p className="text-xs text-muted-foreground">Hoàn thành lúc</p>
               <p className="font-medium text-slate-900">
-                {task.completedAt ? formatDateVi(task.completedAt) : "Chưa DONE"}
+                {task.completedAt ? formatDateTimeVi(task.completedAt) : "Chưa DONE"}
               </p>
             </div>
           </div>

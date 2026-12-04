@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { addDaysToYmd, formatHcmYmd } from "@/lib/timezone";
 import { useProjectCandidateSearch } from "@/lib/use-project-candidate-search";
 import type { ProjectTemplateDTO } from "@/modules/project-templates/template.repository";
 import { createProjectAction, updateProjectAction } from "@/modules/projects/project.actions";
@@ -27,7 +28,8 @@ const NONE_VALUE = "__NONE__";
 
 function toDateInputValue(isoOrDate: string | Date): string {
   const date = typeof isoOrDate === "string" ? new Date(isoOrDate) : isoOrDate;
-  return date.toISOString().slice(0, 10);
+  if (Number.isNaN(date.getTime())) return "";
+  return formatHcmYmd(date);
 }
 
 export function ProjectForm({
@@ -53,15 +55,8 @@ export function ProjectForm({
 }) {
   const router = useRouter();
 
-  const today = React.useMemo(() => {
-    const d = new Date();
-    return d.toISOString().slice(0, 10);
-  }, []);
-  const defaultEnd = React.useMemo(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 30);
-    return d.toISOString().slice(0, 10);
-  }, []);
+  const today = React.useMemo(() => formatHcmYmd(new Date()), []);
+  const defaultEnd = React.useMemo(() => addDaysToYmd(today, 30), [today]);
 
   const [name, setName] = React.useState(initialProject?.name ?? "");
   const [description, setDescription] = React.useState(initialProject?.description ?? "");
