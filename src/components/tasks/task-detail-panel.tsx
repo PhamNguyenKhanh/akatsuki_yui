@@ -17,6 +17,7 @@ import {
 import { toast } from "sonner";
 import { sanitizeExternalHttpUrl } from "@/lib/safe-url";
 import { formatTaskZaloSummary } from "@/lib/zalo-summary";
+import { TaskKudosButton } from "@/components/gamification/task-kudos-button";
 import { CopyZaloButton } from "@/components/shared/copy-zalo-button";
 import { TaskPriorityBadge, TaskStatusBadge } from "@/components/shared/status-badge";
 import { TaskAssigneesCard } from "@/components/tasks/task-assignees-card";
@@ -54,6 +55,7 @@ import type {
 import type { TaskSubtaskDTO } from "@/modules/tasks/task-subtask.service";
 import { formatHcmDateTimeVi, formatHcmDateVi } from "@/lib/timezone";
 import type { TaskHistoryItemDTO } from "@/modules/tasks/task-history.repository";
+import type { KudosRecipientOptionDTO } from "@/modules/gamification/gamification.service";
 import type { ProjectTaskOptionDTO, TaskDetailDTO } from "@/modules/tasks/task.repository";
 
 function formatDateVi(value: Date | string | null): string {
@@ -85,6 +87,11 @@ interface TaskDetailPanelProps {
     totalItems: number;
     totalPages: number;
   } | null;
+  kudosContext?: {
+    recipients: KudosRecipientOptionDTO[];
+    sentTodayCount: number;
+    dailyLimit: number;
+  } | null;
   capabilities: {
     isLeaderOrAdmin: boolean;
     isAssignedMember: boolean;
@@ -106,6 +113,7 @@ export function TaskDetailPanel({
   initialSubtasks,
   candidateTasks,
   initialHistory,
+  kudosContext = null,
   capabilities,
 }: TaskDetailPanelProps) {
   const router = useRouter();
@@ -298,6 +306,19 @@ export function TaskDetailPanel({
           </div>
 
           <div className="flex flex-wrap gap-2">
+            {kudosContext && !isArchived ? (
+              <TaskKudosButton
+                projectId={task.projectId}
+                taskId={task.id}
+                taskTitle={`${task.code} — ${task.title}`}
+                recipients={kudosContext.recipients}
+                defaultRecipientId={
+                  task.assignees.find((a) => a.userId !== currentUserId)?.userId
+                }
+                sentTodayCount={kudosContext.sentTodayCount}
+                dailyLimit={kudosContext.dailyLimit}
+              />
+            ) : null}
             <CopyZaloButton
               getText={() =>
                 formatTaskZaloSummary({

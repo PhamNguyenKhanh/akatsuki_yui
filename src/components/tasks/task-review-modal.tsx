@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { useGamification } from "@/components/gamification/gamification-provider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -85,6 +86,7 @@ export function TaskReviewModal({
   taskCode,
 }: TaskReviewModalProps) {
   const router = useRouter();
+  const { celebrate, enabled: gamificationEnabled } = useGamification();
   const [textValue, setTextValue] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
@@ -127,13 +129,17 @@ export function TaskReviewModal({
       return;
     }
 
-    toast.success(
-      mode === "submit"
-        ? `Đã gửi ${taskCode} sang trạng thái REVIEW.`
-        : mode === "approve"
-          ? `Đã duyệt hoàn thành ${taskCode}.`
-          : `Đã trả ${taskCode} về trạng thái IN_PROGRESS.`
-    );
+    if (mode === "approve" && gamificationEnabled) {
+      celebrate("task_approved");
+    } else {
+      toast.success(
+        mode === "submit"
+          ? `Đã gửi ${taskCode} sang trạng thái REVIEW.`
+          : mode === "approve"
+            ? `Đã duyệt hoàn thành ${taskCode}.`
+            : `Đã trả ${taskCode} về trạng thái IN_PROGRESS.`
+      );
+    }
     handleOpenChange(false);
     router.refresh();
   }

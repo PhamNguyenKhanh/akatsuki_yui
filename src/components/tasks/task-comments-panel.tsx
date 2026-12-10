@@ -3,6 +3,7 @@
 import * as React from "react";
 import { AtSign, Loader2, MessageSquare, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { UserBadgeTitle } from "@/components/gamification/user-badge-title";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -292,8 +293,9 @@ export function TaskCommentsPanel({
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-semibold text-slate-900">
-                          {comment.author.fullName}
+                        <span className="inline-flex items-center gap-1 text-sm font-semibold text-slate-900">
+                          <span>{comment.author.fullName}</span>
+                          <UserBadgeTitle badgeCode={comment.author.equippedBadgeCode} />
                         </span>
                         <span className="text-xs text-muted-foreground">
                           {formatCommentTimeVi(comment.createdAt)}

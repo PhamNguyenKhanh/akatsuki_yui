@@ -5,6 +5,10 @@ import { PERMISSIONS } from "@/modules/authorization/constants";
 import { hasPermission } from "@/modules/authorization/policy.service";
 import { sortAndSelectDashboardProject } from "@/modules/dashboard/dashboard.service";
 import { buildAccessibleProjectsWhere } from "@/modules/projects/project.access";
+import {
+  getProjectGamificationOverviewService,
+  getSprintWrappedService,
+} from "@/modules/gamification/gamification.service";
 import { getMemberContributionReportService } from "@/modules/reports/member-contribution.service";
 import { getProjectAnalyticsService } from "@/modules/reports/project-analytics.service";
 import { getProjectSprintReportService } from "@/modules/reports/sprint-report.service";
@@ -26,13 +30,18 @@ export async function loadAccessibleReportProjects(actor: AuthContext) {
 
 export async function loadProjectReportsPageBundle(actor: AuthContext, projectId: string) {
   const canReadSprints = hasPermission(actor, PERMISSIONS.SPRINT_READ);
+  const canReadProject = hasPermission(actor, PERMISSIONS.PROJECT_READ);
 
-  const [{ ordered }, analytics, memberContribution, sprintReport] = await Promise.all([
-    loadAccessibleReportProjects(actor),
-    getProjectAnalyticsService(actor, projectId, { preset: "30d" }),
-    getMemberContributionReportService(actor, projectId, { preset: "30d", includeRemoved: true }),
-    getProjectSprintReportService(actor, projectId),
-  ]);
+  const [{ ordered }, analytics, memberContribution, sprintReport, gamificationOverview] =
+    await Promise.all([
+      loadAccessibleReportProjects(actor),
+      getProjectAnalyticsService(actor, projectId, { preset: "30d" }),
+      getMemberContributionReportService(actor, projectId, { preset: "30d", includeRemoved: true }),
+      getProjectSprintReportService(actor, projectId),
+      canReadProject
+        ? getProjectGamificationOverviewService(actor, projectId).catch(() => null)
+        : Promise.resolve(null),
+    ]);
 
   const preferredSprint =
     sprintReport.sprints.find((s) => s.status === SprintStatus.ACTIVE) ??
@@ -40,10 +49,20 @@ export async function loadProjectReportsPageBundle(actor: AuthContext, projectId
     sprintReport.sprints[0] ??
     null;
 
-  const initialBurndown =
+  const preferredWrappedSprint =
+    sprintReport.sprints.find((s) => s.status === SprintStatus.COMPLETED) ??
+    sprintReport.sprints.find((s) => s.status === SprintStatus.ACTIVE) ??
+    sprintReport.sprints[0] ??
+    null;
+
+  const [initialBurndown, initialSprintWrapped] = await Promise.all([
     canReadSprints && preferredSprint
-      ? await getSprintProgressAndBurndownService(actor, preferredSprint.sprintId).catch(() => null)
-      : null;
+      ? getSprintProgressAndBurndownService(actor, preferredSprint.sprintId).catch(() => null)
+      : Promise.resolve(null),
+    canReadProject && preferredWrappedSprint
+      ? getSprintWrappedService(actor, projectId, preferredWrappedSprint.sprintId).catch(() => null)
+      : Promise.resolve(null),
+  ]);
 
   return {
     accessibleProjects: ordered.map((p) => ({
@@ -55,6 +74,8 @@ export async function loadProjectReportsPageBundle(actor: AuthContext, projectId
     initialMemberContribution: memberContribution,
     initialSprintReport: sprintReport,
     initialBurndown,
+    initialGamificationOverview: gamificationOverview,
+    initialSprintWrapped,
     canReadSprints,
   };
 }

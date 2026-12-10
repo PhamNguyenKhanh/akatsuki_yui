@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { TaskStatus } from "@prisma/client";
 import { AlertTriangle, CheckCircle2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
+import { useGamification } from "@/components/gamification/gamification-provider";
 import { TaskPriorityBadge, TaskStatusBadge } from "@/components/shared/status-badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -45,6 +46,7 @@ interface SprintCompleteModalProps {
 
 export function SprintCompleteModal({ open, onOpenChange, sprint }: SprintCompleteModalProps) {
   const router = useRouter();
+  const { celebrate, enabled: gamificationEnabled } = useGamification();
   const [reloadNonce, setReloadNonce] = React.useState(0);
   const [previewError, setPreviewError] = React.useState<string | null>(null);
   const [preview, setPreview] = React.useState<SprintCompletionPreviewDTO | null>(null);
@@ -177,7 +179,11 @@ export function SprintCompleteModal({ open, onOpenChange, sprint }: SprintComple
       return;
     }
 
-    toast.success(`Đã hoàn thành Sprint "${sprint.name}".`);
+    if (gamificationEnabled) {
+      celebrate("sprint_completed");
+    } else {
+      toast.success(`Đã hoàn thành Sprint "${sprint.name}".`);
+    }
     handleOpenChange(false);
     router.refresh();
   }

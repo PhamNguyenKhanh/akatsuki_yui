@@ -166,7 +166,11 @@ export async function toggleTaskSubtaskService(
 
     const updated = await tx.taskSubtask.update({
       where: { id: validSubtaskId },
-      data: { isCompleted: parsed.data.isCompleted },
+      data: {
+        isCompleted: parsed.data.isCompleted,
+        completedAt: parsed.data.isCompleted ? new Date() : null,
+        completedById: parsed.data.isCompleted ? actor.userId : null,
+      },
       select: taskSubtaskSelect,
     });
 

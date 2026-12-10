@@ -36,6 +36,7 @@ export interface TaskCommentDTO {
     id: string;
     fullName: string;
     email: string;
+    equippedBadgeCode?: string | null;
   };
 }
 
@@ -58,6 +59,7 @@ const taskCommentSelect = {
       id: true,
       fullName: true,
       email: true,
+      equippedBadgeCode: true,
     },
   },
 } satisfies Prisma.TaskCommentSelect;

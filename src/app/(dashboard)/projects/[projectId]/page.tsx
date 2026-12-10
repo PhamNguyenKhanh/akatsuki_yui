@@ -97,6 +97,9 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
     await import("@/components/features/documents/pinned-toolkit-bar");
   const { ProjectDocumentSummaryCard } =
     await import("@/components/features/documents/project-document-summary-card");
+  const { getProjectGamificationOverviewService } =
+    await import("@/modules/gamification/gamification.service");
+  const { TeamStreakCard } = await import("@/components/gamification/team-streak-card");
 
   const canLoadCandidateLists = canManageMembers && project.status !== ProjectStatus.ARCHIVED;
 
@@ -109,6 +112,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
     backlogPreview,
     documentPreview,
     pinnedDocuments,
+    gamificationOverview,
   ] = await Promise.all([
     listProjectMembersService(actor, project.id, { includeHistory: true }),
     canLoadCandidateLists
@@ -136,6 +140,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
     canReadDocuments
       ? listPinnedProjectDocumentsService(actor, project.id)
       : Promise.resolve([]),
+    getProjectGamificationOverviewService(actor, project.id).catch(() => null),
   ]);
 
   return (
@@ -294,6 +299,8 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
           </CardContent>
         </Card>
       </div>
+
+      {gamificationOverview && <TeamStreakCard overview={gamificationOverview} />}
 
       {taskStats && (
         <ProjectTaskSummaryCard

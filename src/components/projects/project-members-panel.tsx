@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ProjectMemberRole, ProjectStatus } from "@prisma/client";
 import { Crown, History, Loader2, UserMinus, UserPlus } from "lucide-react";
 import { toast } from "sonner";
+import { UserBadgeTitle } from "@/components/gamification/user-badge-title";
 import { ProjectMemberRoleBadge } from "@/components/shared/status-badge";
 import type { ApiErrorDetail } from "@/types/api";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -419,7 +420,10 @@ export function ProjectMembersPanel({
                 return (
                   <TableRow key={member.id}>
                     <TableCell className="font-medium text-slate-900">
-                      {member.user.fullName}
+                      <span className="inline-flex items-center gap-1">
+                        <span>{member.user.fullName}</span>
+                        <UserBadgeTitle badgeCode={member.user.equippedBadgeCode} />
+                      </span>
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
                       {member.user.email}

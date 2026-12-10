@@ -12,11 +12,22 @@ export const metadata: Metadata = {
 
 interface ProjectReportsPageProps {
   params: Promise<{ projectId: string }>;
+  searchParams: Promise<{ tab?: string }>;
 }
 
-export default async function ProjectReportsPage({ params }: ProjectReportsPageProps) {
+export default async function ProjectReportsPage({
+  params,
+  searchParams,
+}: ProjectReportsPageProps) {
   const actor = await requirePermissionOrRedirect(PERMISSIONS.REPORT_READ);
-  const { projectId } = await params;
+  const [{ projectId }, resolvedSearch] = await Promise.all([params, searchParams]);
+  const initialTab =
+    resolvedSearch.tab === "wrapped" ||
+    resolvedSearch.tab === "sprints" ||
+    resolvedSearch.tab === "members" ||
+    resolvedSearch.tab === "workload"
+      ? resolvedSearch.tab
+      : "overview";
 
   let bundle;
   try {
@@ -33,6 +44,7 @@ export default async function ProjectReportsPage({ params }: ProjectReportsPageP
     <ProjectReportsClient
       key={bundle.initialAnalytics.projectId}
       {...bundle}
+      initialTab={initialTab}
       switcherMode="project-route"
     />
   );
