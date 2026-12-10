@@ -11,7 +11,11 @@ import {
 import { z } from "zod";
 import { uuidSchema } from "@/lib/validations/common";
 
-export const EXPORTABLE_TASK_STATUSES = [TaskStatus.TODO, TaskStatus.REVIEW] as const;
+export const EXPORTABLE_TASK_STATUSES = [
+  TaskStatus.TODO,
+  TaskStatus.IN_PROGRESS,
+  TaskStatus.REVIEW,
+] as const;
 export type ExportableTaskStatus = (typeof EXPORTABLE_TASK_STATUSES)[number];
 
 export const TASK_EXPORT_FORMATS = ["json", "markdown"] as const;
@@ -51,7 +55,7 @@ export const taskReviewExportSummaryQuerySchema = z.object({
 
 export const taskReviewExportQuerySchema = z.object({
   status: z.enum(EXPORTABLE_TASK_STATUSES, {
-    message: "Trạng thái export chỉ hỗ trợ TODO hoặc REVIEW.",
+    message: "Trạng thái export chỉ hỗ trợ TODO, IN_PROGRESS hoặc REVIEW.",
   }),
   format: z.preprocess(
     (raw) => {
@@ -269,6 +273,7 @@ export interface TaskReviewExportProjectOption {
 
 export interface TaskReviewExportSummary {
   todoCount: number;
+  inProgressCount: number;
   reviewCount: number;
   filters: {
     projectId: string | null;

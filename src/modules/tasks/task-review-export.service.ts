@@ -275,6 +275,7 @@ export async function getTaskReviewExportSummaryService(
 
   return {
     todoCount: counts.todoCount,
+    inProgressCount: counts.inProgressCount,
     reviewCount: counts.reviewCount,
     filters: {
       projectId: projectId ?? null,

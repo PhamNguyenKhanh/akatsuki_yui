@@ -13,6 +13,7 @@ import {
   Info,
   ListTodo,
   Loader2,
+  PlayCircle,
   RefreshCw,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -67,6 +68,61 @@ const INITIAL_BUCKET_STATE: ExportBucketState = {
   copied: false,
 };
 
+interface ExportBucketConfig {
+  status: ExportableTaskStatus;
+  title: string;
+  statusLabel: string;
+  codeBadge: string;
+  description: string;
+  loadingLabel: string;
+  buttonLabel: string;
+  icon: React.ComponentType<{ className?: string }>;
+  iconClassName: string;
+  getCount: (summary: TaskReviewExportSummary) => number;
+}
+
+const EXPORT_BUCKETS: readonly ExportBucketConfig[] = [
+  {
+    status: "TODO",
+    title: "Export To Do Tasks",
+    statusLabel: "To Do (TODO)",
+    codeBadge: "TODO",
+    description:
+      "Thu thập toàn bộ Task đang ở trạng thái TODO kèm người được giao, mức độ ưu tiên, deadline, estimate, subtasks, dependencies, tài liệu liên quan và ngữ cảnh Project/Sprint.",
+    loadingLabel: "Đang thu thập & xuất TODO Tasks...",
+    buttonLabel: "Export To Do Tasks",
+    icon: ListTodo,
+    iconClassName: "text-blue-600",
+    getCount: (summary) => summary.todoCount,
+  },
+  {
+    status: "IN_PROGRESS",
+    title: "Export In Progress Tasks",
+    statusLabel: "In Progress (IN_PROGRESS)",
+    codeBadge: "IN_PROGRESS",
+    description:
+      "Thu thập toàn bộ Task đang thực hiện (IN_PROGRESS) kèm tiến độ, progress notes, subtasks, reference links, dependencies, comments, lịch sử review cũ (nếu có) và lịch sử thay đổi.",
+    loadingLabel: "Đang thu thập & xuất IN_PROGRESS Tasks...",
+    buttonLabel: "Export In Progress Tasks",
+    icon: PlayCircle,
+    iconClassName: "text-indigo-600",
+    getCount: (summary) => summary.inProgressCount,
+  },
+  {
+    status: "REVIEW",
+    title: "Export In Review Tasks",
+    statusLabel: "In Review (REVIEW)",
+    codeBadge: "REVIEW",
+    description:
+      "Thu thập toàn bộ Task đang ở trạng thái REVIEW kèm tiến độ, progress notes, reference links, thông tin Review, kết quả Review (Result), comments và toàn bộ lịch sử thay đổi.",
+    loadingLabel: "Đang thu thập & xuất REVIEW Tasks...",
+    buttonLabel: "Export In Review Tasks",
+    icon: ClipboardCheck,
+    iconClassName: "text-amber-600",
+    getCount: (summary) => summary.reviewCount,
+  },
+];
+
 function triggerBrowserDownload(content: string, fileName: string, mimeType: string): void {
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
@@ -103,8 +159,26 @@ export function AdminTaskReviewExportClient({
   const [format, setFormat] = React.useState<TaskExportFormat>("json");
   const [refreshingSummary, setRefreshingSummary] = React.useState<boolean>(false);
 
-  const [todoState, setTodoState] = React.useState<ExportBucketState>(INITIAL_BUCKET_STATE);
-  const [reviewState, setReviewState] = React.useState<ExportBucketState>(INITIAL_BUCKET_STATE);
+  const [bucketStates, setBucketStates] = React.useState<
+    Record<ExportableTaskStatus, ExportBucketState>
+  >({
+    TODO: INITIAL_BUCKET_STATE,
+    IN_PROGRESS: INITIAL_BUCKET_STATE,
+    REVIEW: INITIAL_BUCKET_STATE,
+  });
+
+  const updateBucketState = React.useCallback(
+    (
+      status: ExportableTaskStatus,
+      updater: ExportBucketState | ((prev: ExportBucketState) => ExportBucketState)
+    ) => {
+      setBucketStates((prev) => ({
+        ...prev,
+        [status]: typeof updater === "function" ? updater(prev[status]) : updater,
+      }));
+    },
+    []
+  );
 
   const fetchSummary = React.useCallback(
     async (nextProjectId: string, nextIncludeArchived: boolean) => {
@@ -148,11 +222,10 @@ export function AdminTaskReviewExportClient({
     void fetchSummary(projectId, checked);
   };
 
-  const handleExport = async (status: ExportableTaskStatus) => {
-    const setBucketState = status === "TODO" ? setTodoState : setReviewState;
-    const statusLabel = status === "TODO" ? "To Do (TODO)" : "In Review (REVIEW)";
+  const handleExport = async (bucket: ExportBucketConfig) => {
+    const { status, statusLabel } = bucket;
 
-    setBucketState((prev) => ({
+    updateBucketState(status, (prev) => ({
       ...prev,
       loading: true,
       error: null,
@@ -184,7 +257,7 @@ export function AdminTaskReviewExportClient({
 
       if (data.taskCount === 0) {
         const emptyText = `Không tìm thấy Task nào ở trạng thái ${statusLabel} phù hợp với bộ lọc hiện tại.`;
-        setBucketState({
+        updateBucketState(status, {
           loading: false,
           error: null,
           emptyMessage: emptyText,
@@ -197,7 +270,7 @@ export function AdminTaskReviewExportClient({
 
       triggerBrowserDownload(data.content, data.fileName, data.mimeType);
 
-      setBucketState({
+      updateBucketState(status, {
         loading: false,
         error: null,
         emptyMessage: null,
@@ -212,7 +285,7 @@ export function AdminTaskReviewExportClient({
     } catch (error) {
       const message =
         error instanceof Error ? error.message : `Đã xảy ra lỗi khi export Task ${statusLabel}.`;
-      setBucketState((prev) => ({
+      updateBucketState(status, (prev) => ({
         ...prev,
         loading: false,
         error: message,
@@ -222,16 +295,15 @@ export function AdminTaskReviewExportClient({
   };
 
   const handleCopyContent = async (status: ExportableTaskStatus) => {
-    const bucketState = status === "TODO" ? todoState : reviewState;
-    const setBucketState = status === "TODO" ? setTodoState : setReviewState;
+    const bucketState = bucketStates[status];
     if (!bucketState.lastExport) return;
 
     try {
       await navigator.clipboard.writeText(bucketState.lastExport.content);
-      setBucketState((prev) => ({ ...prev, copied: true }));
+      updateBucketState(status, (prev) => ({ ...prev, copied: true }));
       toast.success("Đã sao chép toàn bộ dữ liệu export vào clipboard.");
       window.setTimeout(() => {
-        setBucketState((prev) => ({ ...prev, copied: false }));
+        updateBucketState(status, (prev) => ({ ...prev, copied: false }));
       }, 2500);
     } catch {
       toast.error("Trình duyệt không cho phép sao chép tự động. Vui lòng tải file trực tiếp.");
@@ -239,7 +311,7 @@ export function AdminTaskReviewExportClient({
   };
 
   const handleRedownload = (status: ExportableTaskStatus) => {
-    const bucketState = status === "TODO" ? todoState : reviewState;
+    const bucketState = bucketStates[status];
     if (!bucketState.lastExport) return;
     triggerBrowserDownload(
       bucketState.lastExport.content,
@@ -323,219 +395,116 @@ export function AdminTaskReviewExportClient({
         </CardContent>
       </Card>
 
-      {/* Two Independent Export Sections */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* A. Export To Do Tasks */}
-        <Card className="flex flex-col">
-          <CardHeader>
-            <div className="flex items-start justify-between gap-3">
-              <div className="space-y-1">
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <ListTodo className="h-5 w-5 text-blue-600" />
-                  Export To Do Tasks
-                </CardTitle>
-                <CardDescription>
-                  Thu thập toàn bộ Task đang ở trạng thái <code>TODO</code> kèm người được giao, mức
-                  độ ưu tiên, deadline, estimate, subtasks, dependencies, tài liệu liên quan và ngữ
-                  cảnh Project/Sprint.
-                </CardDescription>
-              </div>
-              <Badge variant="secondary" className="shrink-0 text-sm font-semibold">
-                {refreshingSummary ? "..." : `${summary.todoCount} Task`}
-              </Badge>
-            </div>
-          </CardHeader>
+      {/* Three Independent Export Sections: TODO -> IN_PROGRESS -> REVIEW */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        {EXPORT_BUCKETS.map((bucket) => {
+          const Icon = bucket.icon;
+          const state = bucketStates[bucket.status];
+          const count = bucket.getCount(summary);
 
-          <CardContent className="flex-1 space-y-4">
-            {todoState.error && (
-              <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" />
-                <AlertTitle>Export thất bại</AlertTitle>
-                <AlertDescription>{todoState.error}</AlertDescription>
-              </Alert>
-            )}
-
-            {todoState.emptyMessage && (
-              <Alert>
-                <Info className="h-4 w-4" />
-                <AlertTitle>Không có dữ liệu phù hợp</AlertTitle>
-                <AlertDescription>{todoState.emptyMessage}</AlertDescription>
-              </Alert>
-            )}
-
-            {todoState.lastExport && (
-              <Alert className="border-emerald-200 bg-emerald-50/70 text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                <AlertTitle>
-                  Đã xuất {todoState.lastExport.taskCount} Task TODO thành công
-                </AlertTitle>
-                <AlertDescription className="space-y-2 pt-1 text-xs">
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <span>
-                      Tệp: <code>{todoState.lastExport.fileName}</code>
-                    </span>
-                    <span>Thời điểm: {formatDateTime(todoState.lastExport.exportedAt)}</span>
+          return (
+            <Card key={bucket.status} className="flex flex-col">
+              <CardHeader>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <CardTitle className="flex items-center gap-2 text-lg">
+                      <Icon className={`h-5 w-5 shrink-0 ${bucket.iconClassName}`} />
+                      {bucket.title}
+                    </CardTitle>
+                    <CardDescription>{bucket.description}</CardDescription>
                   </div>
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => void handleCopyContent("TODO")}
-                    >
-                      {todoState.copied ? (
-                        <Check className="mr-1.5 h-3.5 w-3.5" />
-                      ) : (
-                        <Copy className="mr-1.5 h-3.5 w-3.5" />
-                      )}
-                      {todoState.copied ? "Đã sao chép" : "Copy nội dung"}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleRedownload("TODO")}
-                    >
-                      <Download className="mr-1.5 h-3.5 w-3.5" />
-                      Tải lại file
-                    </Button>
-                  </div>
-                </AlertDescription>
-              </Alert>
-            )}
-          </CardContent>
+                  <Badge variant="secondary" className="shrink-0 text-sm font-semibold">
+                    {refreshingSummary ? "..." : `${count} Task`}
+                  </Badge>
+                </div>
+              </CardHeader>
 
-          <CardFooter className="border-t pt-4">
-            <Button
-              type="button"
-              className="w-full"
-              onClick={() => void handleExport("TODO")}
-              disabled={todoState.loading}
-            >
-              {todoState.loading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Đang thu thập & xuất TODO Tasks...
-                </>
-              ) : (
-                <>
-                  {format === "json" ? (
-                    <FileCode2 className="mr-2 h-4 w-4" />
+              <CardContent className="flex-1 space-y-4">
+                {state.error && (
+                  <Alert variant="destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertTitle>Export thất bại</AlertTitle>
+                    <AlertDescription>{state.error}</AlertDescription>
+                  </Alert>
+                )}
+
+                {state.emptyMessage && (
+                  <Alert>
+                    <Info className="h-4 w-4" />
+                    <AlertTitle>Không có dữ liệu phù hợp</AlertTitle>
+                    <AlertDescription>{state.emptyMessage}</AlertDescription>
+                  </Alert>
+                )}
+
+                {state.lastExport && (
+                  <Alert className="border-emerald-200 bg-emerald-50/70 text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                    <AlertTitle>
+                      Đã xuất {state.lastExport.taskCount} Task {bucket.codeBadge} thành công
+                    </AlertTitle>
+                    <AlertDescription className="space-y-2 pt-1 text-xs">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                        <span className="break-all">
+                          Tệp: <code>{state.lastExport.fileName}</code>
+                        </span>
+                        <span>Thời điểm: {formatDateTime(state.lastExport.exportedAt)}</span>
+                      </div>
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => void handleCopyContent(bucket.status)}
+                        >
+                          {state.copied ? (
+                            <Check className="mr-1.5 h-3.5 w-3.5" />
+                          ) : (
+                            <Copy className="mr-1.5 h-3.5 w-3.5" />
+                          )}
+                          {state.copied ? "Đã sao chép" : "Copy nội dung"}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleRedownload(bucket.status)}
+                        >
+                          <Download className="mr-1.5 h-3.5 w-3.5" />
+                          Tải lại file
+                        </Button>
+                      </div>
+                    </AlertDescription>
+                  </Alert>
+                )}
+              </CardContent>
+
+              <CardFooter className="border-t pt-4">
+                <Button
+                  type="button"
+                  className="w-full"
+                  onClick={() => void handleExport(bucket)}
+                  disabled={state.loading}
+                >
+                  {state.loading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      {bucket.loadingLabel}
+                    </>
                   ) : (
-                    <FileText className="mr-2 h-4 w-4" />
-                  )}
-                  Export To Do Tasks ({format.toUpperCase()})
-                </>
-              )}
-            </Button>
-          </CardFooter>
-        </Card>
-
-        {/* B. Export In Review Tasks */}
-        <Card className="flex flex-col">
-          <CardHeader>
-            <div className="flex items-start justify-between gap-3">
-              <div className="space-y-1">
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <ClipboardCheck className="h-5 w-5 text-amber-600" />
-                  Export In Review Tasks
-                </CardTitle>
-                <CardDescription>
-                  Thu thập toàn bộ Task đang ở trạng thái <code>REVIEW</code> kèm tiến độ, progress
-                  notes, reference links, thông tin Review, kết quả Review (Result), comments và
-                  toàn bộ lịch sử thay đổi.
-                </CardDescription>
-              </div>
-              <Badge variant="secondary" className="shrink-0 text-sm font-semibold">
-                {refreshingSummary ? "..." : `${summary.reviewCount} Task`}
-              </Badge>
-            </div>
-          </CardHeader>
-
-          <CardContent className="flex-1 space-y-4">
-            {reviewState.error && (
-              <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" />
-                <AlertTitle>Export thất bại</AlertTitle>
-                <AlertDescription>{reviewState.error}</AlertDescription>
-              </Alert>
-            )}
-
-            {reviewState.emptyMessage && (
-              <Alert>
-                <Info className="h-4 w-4" />
-                <AlertTitle>Không có dữ liệu phù hợp</AlertTitle>
-                <AlertDescription>{reviewState.emptyMessage}</AlertDescription>
-              </Alert>
-            )}
-
-            {reviewState.lastExport && (
-              <Alert className="border-emerald-200 bg-emerald-50/70 text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                <AlertTitle>
-                  Đã xuất {reviewState.lastExport.taskCount} Task REVIEW thành công
-                </AlertTitle>
-                <AlertDescription className="space-y-2 pt-1 text-xs">
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <span>
-                      Tệp: <code>{reviewState.lastExport.fileName}</code>
-                    </span>
-                    <span>Thời điểm: {formatDateTime(reviewState.lastExport.exportedAt)}</span>
-                  </div>
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => void handleCopyContent("REVIEW")}
-                    >
-                      {reviewState.copied ? (
-                        <Check className="mr-1.5 h-3.5 w-3.5" />
+                    <>
+                      {format === "json" ? (
+                        <FileCode2 className="mr-2 h-4 w-4" />
                       ) : (
-                        <Copy className="mr-1.5 h-3.5 w-3.5" />
+                        <FileText className="mr-2 h-4 w-4" />
                       )}
-                      {reviewState.copied ? "Đã sao chép" : "Copy nội dung"}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleRedownload("REVIEW")}
-                    >
-                      <Download className="mr-1.5 h-3.5 w-3.5" />
-                      Tải lại file
-                    </Button>
-                  </div>
-                </AlertDescription>
-              </Alert>
-            )}
-          </CardContent>
-
-          <CardFooter className="border-t pt-4">
-            <Button
-              type="button"
-              className="w-full"
-              onClick={() => void handleExport("REVIEW")}
-              disabled={reviewState.loading}
-            >
-              {reviewState.loading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Đang thu thập & xuất REVIEW Tasks...
-                </>
-              ) : (
-                <>
-                  {format === "json" ? (
-                    <FileCode2 className="mr-2 h-4 w-4" />
-                  ) : (
-                    <FileText className="mr-2 h-4 w-4" />
+                      {bucket.buttonLabel} ({format.toUpperCase()})
+                    </>
                   )}
-                  Export In Review Tasks ({format.toUpperCase()})
-                </>
-              )}
-            </Button>
-          </CardFooter>
-        </Card>
+                </Button>
+              </CardFooter>
+            </Card>
+          );
+        })}
       </div>
     </div>
   );
