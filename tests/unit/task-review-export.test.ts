@@ -264,12 +264,24 @@ function createRawTask(overrides: { id: string; status: TaskStatus; withReview?:
 }
 
 describe("Task Review Export — Schema Validation", () => {
-  it("accepts TODO and REVIEW and defaults format=json, includeArchived=true", () => {
+  it("accepts TODO, IN_PROGRESS, and REVIEW and defaults format=json, includeArchived=true", () => {
     const parsedTodo = taskReviewExportQuerySchema.safeParse({ status: "TODO" });
     expect(parsedTodo.success).toBe(true);
     if (parsedTodo.success) {
       expect(parsedTodo.data).toEqual({
         status: TaskStatus.TODO,
+        format: "json",
+        projectId: undefined,
+        includeArchived: true,
+        download: false,
+      });
+    }
+
+    const parsedInProgress = taskReviewExportQuerySchema.safeParse({ status: "IN_PROGRESS" });
+    expect(parsedInProgress.success).toBe(true);
+    if (parsedInProgress.success) {
+      expect(parsedInProgress.data).toEqual({
+        status: TaskStatus.IN_PROGRESS,
         format: "json",
         projectId: undefined,
         includeArchived: true,
@@ -296,9 +308,9 @@ describe("Task Review Export — Schema Validation", () => {
     }
   });
 
-  it("rejects non-exportable task statuses (IN_PROGRESS, DONE) and invalid formats", () => {
-    expect(taskReviewExportQuerySchema.safeParse({ status: "IN_PROGRESS" }).success).toBe(false);
+  it("rejects non-exportable task statuses (DONE) and invalid formats", () => {
     expect(taskReviewExportQuerySchema.safeParse({ status: "DONE" }).success).toBe(false);
+    expect(taskReviewExportQuerySchema.safeParse({ status: "UNKNOWN" }).success).toBe(false);
     expect(taskReviewExportQuerySchema.safeParse({ status: "TODO", format: "csv" }).success).toBe(
       false
     );
@@ -314,7 +326,11 @@ describe("Task Review Export — Service & Authorization", () => {
     listProjectsForTaskExportMock.mockResolvedValue([
       { id: PROJECT_ID, name: "Akatsuki Yui Core", status: ProjectStatus.ACTIVE },
     ]);
-    countExportableTasksMock.mockResolvedValue({ todoCount: 3, reviewCount: 2 });
+    countExportableTasksMock.mockResolvedValue({
+      todoCount: 3,
+      inProgressCount: 4,
+      reviewCount: 2,
+    });
     findRelatedDocumentsForProjectsMock.mockResolvedValue([
       {
         id: "77777777-7777-4777-8777-777777777771",
@@ -429,6 +445,32 @@ describe("Task Review Export — Service & Authorization", () => {
     expect(result.content).toContain("Thiếu kiểm tra quyền Admin ở backend.");
   });
 
+  it("exports IN_PROGRESS tasks with full context and tasks-in-progress-export filename", async () => {
+    findTasksForReviewExportMock.mockResolvedValue([
+      createRawTask({ id: TASK_TODO_ID, status: TaskStatus.IN_PROGRESS, withReview: true }),
+    ]);
+
+    const result = await exportTasksForReviewService(adminActor, {
+      status: "IN_PROGRESS",
+      format: "json",
+    });
+
+    expect(result.status).toBe(TaskStatus.IN_PROGRESS);
+    expect(result.taskCount).toBe(1);
+    expect(result.fileName).toMatch(/^tasks-in-progress-export-.*\.json$/);
+    const parsedJson = JSON.parse(result.content);
+    expect(parsedJson.exportMetadata.targetStatus).toBe("IN_PROGRESS");
+    expect(parsedJson.tasks[0].taskInformation.status).toBe("IN_PROGRESS");
+    expect(recordTaskReviewExportAuditLogMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        actorId: adminActor.userId,
+        status: TaskStatus.IN_PROGRESS,
+        format: "json",
+        taskCount: 1,
+      })
+    );
+  });
+
   it("handles 0 matching tasks gracefully without errors", async () => {
     findTasksForReviewExportMock.mockResolvedValue([]);
     findRelatedDocumentsForProjectsMock.mockResolvedValue([]);
@@ -451,7 +493,11 @@ describe("Task Review Export — API Route Handler", () => {
     listProjectsForTaskExportMock.mockResolvedValue([
       { id: PROJECT_ID, name: "Akatsuki Yui Core", status: ProjectStatus.ACTIVE },
     ]);
-    countExportableTasksMock.mockResolvedValue({ todoCount: 5, reviewCount: 2 });
+    countExportableTasksMock.mockResolvedValue({
+      todoCount: 5,
+      inProgressCount: 3,
+      reviewCount: 2,
+    });
     findTasksForReviewExportMock.mockResolvedValue([
       createRawTask({ id: TASK_REVIEW_ID, status: TaskStatus.REVIEW, withReview: true }),
     ]);
@@ -480,6 +526,7 @@ describe("Task Review Export — API Route Handler", () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.data.todoCount).toBe(5);
+    expect(body.data.inProgressCount).toBe(3);
     expect(body.data.reviewCount).toBe(2);
   });
 

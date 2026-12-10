@@ -201,14 +201,20 @@ export async function listProjectsForTaskExport(): Promise<TaskReviewExportProje
 export async function countExportableTasks(filters: {
   projectId?: string;
   includeArchived: boolean;
-}): Promise<{ todoCount: number; reviewCount: number }> {
+}): Promise<{ todoCount: number; inProgressCount: number; reviewCount: number }> {
   const baseWhere = buildTaskScopeWhere(filters);
 
-  const [todoCount, reviewCount] = await Promise.all([
+  const [todoCount, inProgressCount, reviewCount] = await Promise.all([
     prisma.task.count({
       where: {
         ...baseWhere,
         status: TaskStatus.TODO,
+      },
+    }),
+    prisma.task.count({
+      where: {
+        ...baseWhere,
+        status: TaskStatus.IN_PROGRESS,
       },
     }),
     prisma.task.count({
@@ -219,7 +225,7 @@ export async function countExportableTasks(filters: {
     }),
   ]);
 
-  return { todoCount, reviewCount };
+  return { todoCount, inProgressCount, reviewCount };
 }
 
 /**

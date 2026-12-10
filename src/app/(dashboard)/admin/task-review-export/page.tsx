@@ -20,9 +20,9 @@ export default async function AdminTaskReviewExportPage() {
           Task Review Export (Admin)
         </h1>
         <p className="text-sm text-muted-foreground">
-          Thu thập và xuất toàn bộ dữ liệu Task trạng thái TODO hoặc REVIEW kèm đầy đủ ngữ cảnh
-          (Project, Sprint, Assignees, Subtasks, Dependencies, Documents, Review, Result, Comments
-          và History) để cung cấp đầu vào trực tiếp cho AI Agent.
+          Thu thập và xuất toàn bộ dữ liệu Task trạng thái TODO, IN_PROGRESS hoặc REVIEW kèm đầy đủ
+          ngữ cảnh (Project, Sprint, Assignees, Subtasks, Dependencies, Documents, Review, Result,
+          Comments và History) để cung cấp đầu vào trực tiếp cho AI Agent.
         </p>
       </div>
 
