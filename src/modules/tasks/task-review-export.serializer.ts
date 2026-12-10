@@ -19,7 +19,12 @@ export function buildTaskReviewExportFileName(
   format: TaskExportFormat,
   exportedAt: Date
 ): string {
-  const statusSlug = status === TaskStatus.TODO ? "todo" : "in-review";
+  const statusSlug =
+    status === TaskStatus.TODO
+      ? "todo"
+      : status === TaskStatus.IN_PROGRESS
+        ? "in-progress"
+        : "in-review";
   const timestamp = exportedAt.toISOString().replace(/[:.]/g, "-");
   const ext = format === "markdown" ? "md" : "json";
   return `tasks-${statusSlug}-export-${timestamp}.${ext}`;
