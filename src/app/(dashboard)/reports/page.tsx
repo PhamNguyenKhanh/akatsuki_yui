@@ -18,12 +18,20 @@ export const metadata: Metadata = {
 };
 
 interface GlobalReportsPageProps {
-  searchParams: Promise<{ projectId?: string }>;
+  searchParams: Promise<{ projectId?: string; tab?: string }>;
 }
 
 export default async function GlobalReportsPage({ searchParams }: GlobalReportsPageProps) {
   const actor = await requirePermissionOrRedirect(PERMISSIONS.REPORT_READ);
   const resolved = await searchParams;
+  const initialTab =
+    resolved.tab === "weekly" ||
+    resolved.tab === "wrapped" ||
+    resolved.tab === "sprints" ||
+    resolved.tab === "members" ||
+    resolved.tab === "workload"
+      ? resolved.tab
+      : "overview";
   const requestedProjectId =
     typeof resolved.projectId === "string" && resolved.projectId.trim().length > 0
       ? resolved.projectId.trim()
@@ -83,6 +91,7 @@ export default async function GlobalReportsPage({ searchParams }: GlobalReportsP
     <ProjectReportsClient
       key={bundle.initialAnalytics.projectId}
       {...bundle}
+      initialTab={initialTab}
       switcherMode="global-reports"
     />
   );

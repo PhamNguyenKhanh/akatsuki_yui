@@ -57,6 +57,8 @@ model User {
   updatedMinutesConfigs ProjectMinutesConfig[]   @relation("UserUpdatedMinutesConfig")
   createdMeetingMinutes MeetingMinutes[]         @relation("UserCreatedMeetingMinutes")
   updatedMeetingMinutes MeetingMinutes[]         @relation("UserUpdatedMeetingMinutes")
+  createdWeeklyReports  ProjectWeeklyReport[]    @relation("UserCreatedWeeklyReports")
+  updatedWeeklyReports  ProjectWeeklyReport[]    @relation("UserUpdatedWeeklyReports")
   activityLogs         ActivityLog[]
   auditLogs            AuditLog[]
   createdAt            DateTime         @default(now())
@@ -200,6 +202,7 @@ model Project {
   meetingMinutes  MeetingMinutes[]
   userBadges      UserBadge[]
   kudos           TeamKudos[]
+  weeklyReports   ProjectWeeklyReport[]
   activityLogs    ActivityLog[]
   archivedAt    DateTime?
   createdAt     DateTime         @default(now())
@@ -790,4 +793,35 @@ model TeamKudos {
   @@index([recipientId, createdAt(sort: Desc)])
   @@index([senderId, createdAt(sort: Desc)])
   @@index([taskId, createdAt(sort: Desc)])
+}
+
+enum WeeklyReportStatus {
+  DRAFT
+  PUBLISHED
+}
+
+model ProjectWeeklyReport {
+  id              String             @id @default(uuid()) @db.Uuid
+  projectId       String             @db.Uuid
+  createdById     String             @db.Uuid
+  updatedById     String?            @db.Uuid
+  title           String             @db.VarChar(200)
+  fromDate        DateTime           @db.Date
+  toDate          DateTime           @db.Date
+  baseBranch      String             @db.VarChar(100)
+  status          WeeklyReportStatus @default(DRAFT)
+  markdownContent String             @db.Text
+  zaloContent     String             @db.Text
+  reportPayload   Json
+  publishedAt     DateTime?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy User    @relation("UserCreatedWeeklyReports", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy User?   @relation("UserUpdatedWeeklyReports", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([projectId, status, fromDate(sort: Desc), createdAt(sort: Desc)])
+  @@index([projectId, createdAt(sort: Desc)])
+  @@index([createdById])
 }

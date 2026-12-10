@@ -35,6 +35,7 @@ const serverEnvSchema = z.object({
   AUTH_URL: optionalTrimmed,
   NEXT_PUBLIC_APP_URL: optionalTrimmed,
   CRON_SECRET: optionalTrimmed,
+  GITHUB_TOKEN: optionalTrimmed,
   SMTP_HOST: optionalTrimmed,
   SMTP_PORT: positiveIntWithDefault(587, 1, 65535),
   SMTP_SECURE: booleanFlagSchema,
@@ -78,6 +79,17 @@ export function getServerEnv(): ServerEnv {
     );
   }
   return parsed.data;
+}
+
+/**
+ * Reads the optional read-only Fine-grained GitHub PAT lazily without crashing
+ * unrelated pages when `GITHUB_TOKEN` is omitted in local dev or CI.
+ */
+export function getGitHubTokenFromEnv(
+  env: Record<string, string | undefined> = process.env
+): string | undefined {
+  const trimmed = env.GITHUB_TOKEN?.trim();
+  return trimmed && trimmed.length > 0 ? trimmed : undefined;
 }
 
 /**

@@ -22,6 +22,7 @@ export default async function ProjectReportsPage({
   const actor = await requirePermissionOrRedirect(PERMISSIONS.REPORT_READ);
   const [{ projectId }, resolvedSearch] = await Promise.all([params, searchParams]);
   const initialTab =
+    resolvedSearch.tab === "weekly" ||
     resolvedSearch.tab === "wrapped" ||
     resolvedSearch.tab === "sprints" ||
     resolvedSearch.tab === "members" ||

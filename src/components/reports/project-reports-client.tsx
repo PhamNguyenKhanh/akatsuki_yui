@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   Clock,
   Eye,
+  FileText,
   Info,
   Layers,
   Loader2,
@@ -51,11 +52,13 @@ import {
   SvgDualLineTrendChart,
   SvgStackedBarChart,
 } from "@/components/reports/svg-charts";
+import { WeeklyReportTab } from "@/components/reports/weekly-report-tab";
 import { formatHcmDateVi } from "@/lib/timezone";
 import type { MemberContributionReportDTO } from "@/modules/reports/member-contribution.service";
 import type { ProjectAnalyticsDTO } from "@/modules/reports/project-analytics.service";
 import type { AnalyticsPreset } from "@/modules/reports/report.schema";
 import type { ProjectSprintReportDTO } from "@/modules/reports/sprint-report.service";
+import type { SavedWeeklyReportDTO } from "@/modules/reports/weekly-report.service";
 import type { SprintAnalyticsDTO } from "@/modules/sprints/sprint-analytics.service";
 import type {
   ProjectGamificationOverviewDTO,
@@ -76,12 +79,14 @@ interface ProjectReportsClientProps {
   initialBurndown: SprintAnalyticsDTO | null;
   initialGamificationOverview?: ProjectGamificationOverviewDTO | null;
   initialSprintWrapped?: SprintWrappedDTO | null;
+  initialWeeklyReports?: SavedWeeklyReportDTO[];
+  isAdmin?: boolean;
   initialTab?: ReportTab;
   switcherMode: "project-route" | "global-reports";
   canReadSprints?: boolean;
 }
 
-type ReportTab = "overview" | "sprints" | "members" | "workload" | "wrapped";
+type ReportTab = "overview" | "sprints" | "members" | "workload" | "wrapped" | "weekly";
 
 const STATUS_LABELS: Record<TaskStatus, string> = {
   TODO: "To Do",
@@ -127,6 +132,8 @@ export function ProjectReportsClient({
   initialBurndown,
   initialGamificationOverview = null,
   initialSprintWrapped = null,
+  initialWeeklyReports = [],
+  isAdmin = false,
   initialTab = "overview",
   switcherMode,
   canReadSprints = true,
@@ -458,6 +465,11 @@ export function ProjectReportsClient({
             ...(gamificationEnabled
               ? [{ id: "wrapped" as const, label: "5. 🏆 Sprint Wrapped", icon: Trophy }]
               : []),
+            {
+              id: "weekly" as const,
+              label: gamificationEnabled ? "6. 📝 Báo cáo tuần" : "5. 📝 Báo cáo tuần",
+              icon: FileText,
+            },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;
@@ -1185,6 +1197,27 @@ export function ProjectReportsClient({
           }))}
           initialOverview={initialGamificationOverview}
           initialSprintWrapped={initialSprintWrapped}
+        />
+      )}
+
+      {/* TAB 6: Weekly Report Generator & Published Board */}
+      {activeTab === "weekly" && (
+        <WeeklyReportTab
+          projectId={projectId}
+          projectName={analytics.projectName}
+          isAdmin={isAdmin}
+          isReadOnly={analytics.isReadOnly}
+          initialReports={initialWeeklyReports}
+          activeSprintRange={(() => {
+            const active = sprintReport.sprints.find((s) => s.status === SprintStatus.ACTIVE);
+            return active
+              ? {
+                  name: active.name,
+                  startDateYmd: active.startDate,
+                  endDateYmd: active.endDate,
+                }
+              : null;
+          })()}
         />
       )}
 
