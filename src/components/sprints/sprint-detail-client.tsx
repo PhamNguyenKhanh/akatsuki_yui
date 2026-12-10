@@ -30,6 +30,7 @@ import { formatSprintZaloSummary } from "@/lib/zalo-summary";
 import { AssignBacklogDialog } from "@/components/sprints/assign-backlog-dialog";
 import { SprintBurndownChart } from "@/components/sprints/sprint-burndown-chart";
 import { SprintCompleteModal } from "@/components/sprints/sprint-complete-modal";
+import { SubtaskProgressBadge } from "@/components/tasks/subtask-progress-badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -491,10 +492,14 @@ export function SprintDetailClient({
                                 {task.title}
                               </Link>
                             </div>
-                            {task.estimateHours !== null && (
-                              <span className="text-xs text-muted-foreground">
-                                Ước lượng: {task.estimateHours} giờ
-                              </span>
+                            {(task.estimateHours !== null ||
+                              (task.subtaskStats && task.subtaskStats.total > 0)) && (
+                              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                                {task.estimateHours !== null && (
+                                  <span>Ước lượng: {task.estimateHours} giờ</span>
+                                )}
+                                <SubtaskProgressBadge stats={task.subtaskStats} />
+                              </div>
                             )}
                           </div>
                         </TableCell>

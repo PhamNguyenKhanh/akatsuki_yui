@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ProjectStatus, TaskPriority, TaskStatus } from "@prisma/client";
 import { AlertTriangle, Plus, RotateCcw, Search } from "lucide-react";
 import { TaskPriorityBadge, TaskStatusBadge } from "@/components/shared/status-badge";
+import { SubtaskProgressBadge } from "@/components/tasks/subtask-progress-badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -377,6 +378,7 @@ export function TaskListClient({
                             {task.estimateHours !== null && (
                               <span>Ước lượng: {task.estimateHours} giờ</span>
                             )}
+                            <SubtaskProgressBadge stats={task.subtaskStats} />
                           </div>
                         </div>
                       </TableCell>

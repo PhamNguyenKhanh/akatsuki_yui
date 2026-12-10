@@ -101,6 +101,11 @@ export interface MemberWorkloadDTO {
   activeEstimateHours: number;
 }
 
+export interface TaskSubtaskStatsDTO {
+  total: number;
+  completed: number;
+}
+
 export interface TaskSummaryDTO {
   id: string;
   code: string;
@@ -129,6 +134,7 @@ export interface TaskSummaryDTO {
   blockedByCount: number;
   blockedByTasks?: TaskBlockerRefDTO[];
   dependentCount: number;
+  subtaskStats?: TaskSubtaskStatsDTO;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -314,6 +320,11 @@ export const taskSummarySelect = {
       },
     },
   },
+  subtasks: {
+    select: {
+      isCompleted: true,
+    },
+  },
   _count: {
     select: {
       dependents: true,
@@ -430,6 +441,14 @@ export function mapTaskSummary(row: RawTaskSummary, now: Date): TaskSummaryDTO {
     status: dep.dependsOnTask.status,
   }));
 
+  const rawSubtasks = Array.isArray((row as { subtasks?: Array<{ isCompleted: boolean }> }).subtasks)
+    ? (row as { subtasks: Array<{ isCompleted: boolean }> }).subtasks
+    : [];
+  const subtaskStats: TaskSubtaskStatsDTO = {
+    total: rawSubtasks.length,
+    completed: rawSubtasks.filter((s) => s.isCompleted).length,
+  };
+
   return {
     id: row.id,
     code: formatTaskCode(row.id),
@@ -454,6 +473,7 @@ export function mapTaskSummary(row: RawTaskSummary, now: Date): TaskSummaryDTO {
     blockedByCount,
     blockedByTasks,
     dependentCount: row._count.dependents,
+    subtaskStats,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };

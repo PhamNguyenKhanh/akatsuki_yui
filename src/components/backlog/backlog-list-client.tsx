@@ -7,6 +7,7 @@ import { ProjectStatus, TaskPriority, TaskStatus } from "@prisma/client";
 import { CalendarClock, Kanban, Layers, Plus, Search, SendToBack } from "lucide-react";
 import { AddToSprintDialog } from "@/components/backlog/add-to-sprint-dialog";
 import { TaskPriorityBadge, TaskStatusBadge } from "@/components/shared/status-badge";
+import { SubtaskProgressBadge } from "@/components/tasks/subtask-progress-badge";
 import type { TaskAssignableMemberOption } from "@/components/tasks/task-list-client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -407,6 +408,7 @@ export function BacklogListClient({
                               {task.estimateHours !== null && (
                                 <span>Ước lượng: {task.estimateHours} giờ</span>
                               )}
+                              <SubtaskProgressBadge stats={task.subtaskStats} />
                             </div>
                           </div>
                         </TableCell>

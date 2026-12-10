@@ -14,8 +14,12 @@ import {
 } from "@/modules/tasks/task.access";
 import {
   createTaskSubtaskSchema,
+  createTaskSubtasksBatchSchema,
+  reorderTaskSubtasksSchema,
   toggleTaskSubtaskSchema,
   type CreateTaskSubtaskInput,
+  type CreateTaskSubtasksBatchInput,
+  type ReorderTaskSubtasksInput,
 } from "@/modules/tasks/task-subtask.schema";
 import type { AuthContext } from "@/types/auth";
 
@@ -132,6 +136,114 @@ export async function createTaskSubtaskService(
     });
 
     return mapTaskSubtask(created);
+  });
+}
+
+export async function createTaskSubtasksBatchService(
+  actor: AuthContext,
+  taskId: string,
+  rawInput: CreateTaskSubtasksBatchInput
+): Promise<TaskSubtaskDTO[]> {
+  assertPermission(actor, PERMISSIONS.TASK_UPDATE);
+  const validTaskId = parseTaskId(taskId);
+
+  const parsed = createTaskSubtasksBatchSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    throw badRequestError(
+      parsed.error.issues[0]?.message ?? "Danh sách đầu việc không hợp lệ.",
+      parsed.error.issues.map((issue) => ({
+        field: issue.path.join(".") || "titles",
+        message: issue.message,
+      }))
+    );
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const { task, project } = await assertTaskProgressOrReviewActorAccess(actor, validTaskId, tx);
+    assertProjectNotArchivedForTaskMutation(project.status);
+    assertTaskNotDoneForMutation(task.status);
+
+    const last = await tx.taskSubtask.findFirst({
+      where: { taskId: validTaskId },
+      orderBy: { sortOrder: "desc" },
+      select: { sortOrder: true },
+    });
+
+    const baseOrder = (last?.sortOrder ?? -1) + 1;
+    const createdRows: TaskSubtaskDTO[] = [];
+
+    for (let index = 0; index < parsed.data.titles.length; index += 1) {
+      const created = await tx.taskSubtask.create({
+        data: {
+          taskId: validTaskId,
+          createdById: actor.userId,
+          title: parsed.data.titles[index]!,
+          sortOrder: baseOrder + index,
+        },
+        select: taskSubtaskSelect,
+      });
+      createdRows.push(mapTaskSubtask(created));
+    }
+
+    return createdRows;
+  });
+}
+
+export async function reorderTaskSubtasksService(
+  actor: AuthContext,
+  taskId: string,
+  rawInput: ReorderTaskSubtasksInput
+): Promise<TaskSubtaskDTO[]> {
+  assertPermission(actor, PERMISSIONS.TASK_UPDATE);
+  const validTaskId = parseTaskId(taskId);
+
+  const parsed = reorderTaskSubtasksSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    throw badRequestError(
+      parsed.error.issues[0]?.message ?? "Thứ tự đầu việc không hợp lệ.",
+      parsed.error.issues.map((issue) => ({
+        field: issue.path.join(".") || "orderedSubtaskIds",
+        message: issue.message,
+      }))
+    );
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const { task, project } = await assertTaskProgressOrReviewActorAccess(actor, validTaskId, tx);
+    assertProjectNotArchivedForTaskMutation(project.status);
+    assertTaskNotDoneForMutation(task.status);
+
+    const existingRows = await tx.taskSubtask.findMany({
+      where: { taskId: validTaskId },
+      select: { id: true },
+    });
+
+    const existingIdSet = new Set(existingRows.map((row) => row.id));
+    const orderedIds = parsed.data.orderedSubtaskIds;
+
+    if (
+      orderedIds.length !== existingIdSet.size ||
+      orderedIds.some((id) => !existingIdSet.has(id))
+    ) {
+      throw badRequestError(
+        "Danh sách sắp xếp không khớp với các đầu việc hiện có của Task. Vui lòng tải lại trang."
+      );
+    }
+
+    for (let index = 0; index < orderedIds.length; index += 1) {
+      await tx.taskSubtask.update({
+        where: { id: orderedIds[index]! },
+        data: { sortOrder: index },
+      });
+    }
+
+    const refreshed = await tx.taskSubtask.findMany({
+      where: { taskId: validTaskId },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+      select: taskSubtaskSelect,
+    });
+
+    return refreshed.map(mapTaskSubtask);
   });
 }
 
