@@ -253,3 +253,35 @@ body {
 :root[data-mode="dark"] .border-slate-300 {
   border-color: var(--theme-border);
 }
+
+/* Lightweight CSS micro-celebration confetti */
+@keyframes gamification-confetti-fall {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, -16px, 0) rotate(var(--confetti-rotate, 0deg));
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--confetti-drift, 20px), 100vh, 0)
+      rotate(calc(var(--confetti-rotate, 0deg) + 540deg));
+  }
+}
+
+.gamification-confetti-piece {
+  position: absolute;
+  top: -12px;
+  border-radius: 2px;
+  will-change: transform, opacity;
+  animation-name: gamification-confetti-fall;
+  animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+  animation-fill-mode: forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gamification-confetti-piece {
+    display: none;
+  }
+}

@@ -7,6 +7,7 @@ import { PERMISSIONS } from "@/modules/authorization/constants";
 import { hasPermission } from "@/modules/authorization/policy.service";
 import { requirePermissionOrRedirect } from "@/modules/authorization/require-auth";
 import { isWorkspaceAdmin } from "@/modules/projects/project.access";
+import { getSprintWrappedService } from "@/modules/gamification/gamification.service";
 import { getSprintProgressAndBurndownService } from "@/modules/sprints/sprint-analytics.service";
 import { listSprintBacklogCandidatesService } from "@/modules/sprints/sprint-planning.service";
 import type { SprintDetailDTO, SprintTargetOptionDTO } from "@/modules/sprints/sprint.repository";
@@ -57,7 +58,7 @@ export default async function SprintDetailPage({ params, searchParams }: SprintD
   const isPlanningEligible =
     sprint.status === SprintStatus.PLANNED || sprint.status === SprintStatus.ACTIVE;
 
-  const [analytics, projectSprints, backlogPage] = await Promise.all([
+  const [analytics, projectSprints, backlogPage, sprintWrapped] = await Promise.all([
     getSprintProgressAndBurndownService(actor, sprint.id),
     listProjectSprintsService(actor, sprint.projectId),
     canManageSprint &&
@@ -65,6 +66,9 @@ export default async function SprintDetailPage({ params, searchParams }: SprintD
     isPlanningEligible &&
     sprint.project.status !== ProjectStatus.ARCHIVED
       ? listSprintBacklogCandidatesService(actor, sprint.projectId)
+      : Promise.resolve(null),
+    hasPermission(actor, PERMISSIONS.PROJECT_READ)
+      ? getSprintWrappedService(actor, sprint.projectId, sprint.id).catch(() => null)
       : Promise.resolve(null),
   ]);
 
@@ -86,6 +90,7 @@ export default async function SprintDetailPage({ params, searchParams }: SprintD
     <SprintDetailClient
       sprint={sprint}
       analytics={analytics}
+      sprintWrapped={sprintWrapped}
       targetSprints={targetSprints}
       backlogCandidates={backlogPage?.items ?? []}
       canManageSprint={canManageSprint}

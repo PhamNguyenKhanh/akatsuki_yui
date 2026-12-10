@@ -17,6 +17,7 @@ import {
   Layers,
   Loader2,
   ShieldAlert,
+  Trophy,
   UserCheck,
   Users,
 } from "lucide-react";
@@ -40,6 +41,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useGamification } from "@/components/gamification/gamification-provider";
+import { ReportsWrappedTab } from "@/components/gamification/reports-wrapped-tab";
 import { ProjectStatusBadge, SprintStatusBadge } from "@/components/shared/status-badge";
 import { SprintBurndownChart } from "@/components/sprints/sprint-burndown-chart";
 import {
@@ -54,6 +57,10 @@ import type { ProjectAnalyticsDTO } from "@/modules/reports/project-analytics.se
 import type { AnalyticsPreset } from "@/modules/reports/report.schema";
 import type { ProjectSprintReportDTO } from "@/modules/reports/sprint-report.service";
 import type { SprintAnalyticsDTO } from "@/modules/sprints/sprint-analytics.service";
+import type {
+  ProjectGamificationOverviewDTO,
+  SprintWrappedDTO,
+} from "@/modules/gamification/gamification.service";
 
 export interface ReportProjectOption {
   id: string;
@@ -67,11 +74,14 @@ interface ProjectReportsClientProps {
   initialMemberContribution: MemberContributionReportDTO;
   initialSprintReport: ProjectSprintReportDTO;
   initialBurndown: SprintAnalyticsDTO | null;
+  initialGamificationOverview?: ProjectGamificationOverviewDTO | null;
+  initialSprintWrapped?: SprintWrappedDTO | null;
+  initialTab?: ReportTab;
   switcherMode: "project-route" | "global-reports";
   canReadSprints?: boolean;
 }
 
-type ReportTab = "overview" | "sprints" | "members" | "workload";
+type ReportTab = "overview" | "sprints" | "members" | "workload" | "wrapped";
 
 const STATUS_LABELS: Record<TaskStatus, string> = {
   TODO: "To Do",
@@ -115,11 +125,15 @@ export function ProjectReportsClient({
   initialMemberContribution,
   initialSprintReport,
   initialBurndown,
+  initialGamificationOverview = null,
+  initialSprintWrapped = null,
+  initialTab = "overview",
   switcherMode,
   canReadSprints = true,
 }: ProjectReportsClientProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = React.useState<ReportTab>("overview");
+  const { enabled: gamificationEnabled } = useGamification();
+  const [activeTab, setActiveTab] = React.useState<ReportTab>(initialTab);
   const [analytics, setAnalytics] = React.useState<ProjectAnalyticsDTO>(initialAnalytics);
   const [memberContribution, setMemberContribution] =
     React.useState<MemberContributionReportDTO>(initialMemberContribution);
@@ -441,6 +455,9 @@ export function ProjectReportsClient({
             { id: "sprints", label: "2. Phân tích Sprint", icon: Layers },
             { id: "members", label: "3. Đóng góp Thành viên", icon: Users },
             { id: "workload", label: "4. Khối lượng & Quá hạn", icon: Clock },
+            ...(gamificationEnabled
+              ? [{ id: "wrapped" as const, label: "5. 🏆 Sprint Wrapped", icon: Trophy }]
+              : []),
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;
@@ -1155,6 +1172,20 @@ export function ProjectReportsClient({
             </Card>
           </div>
         </div>
+      )}
+
+      {/* TAB 5: Sprint Wrapped & Fun Badges */}
+      {activeTab === "wrapped" && (
+        <ReportsWrappedTab
+          projectId={projectId}
+          sprints={sprintReport.sprints.map((s) => ({
+            id: s.sprintId,
+            name: s.name,
+            status: s.status as SprintStatus,
+          }))}
+          initialOverview={initialGamificationOverview}
+          initialSprintWrapped={initialSprintWrapped}
+        />
       )}
 
       {/* Footer Note */}

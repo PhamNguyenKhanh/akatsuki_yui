@@ -7,6 +7,7 @@ export interface AuthContext {
   userId: string;
   email: string;
   fullName: string;
+  equippedBadgeCode?: string | null;
   status: UserStatus;
   roles: RoleName[];
   permissions: PermissionCode[];

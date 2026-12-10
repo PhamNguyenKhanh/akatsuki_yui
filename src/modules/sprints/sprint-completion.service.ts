@@ -25,6 +25,7 @@ import {
   taskHistoryRepository,
   type AppendTaskHistoryInput,
 } from "@/modules/tasks/task-history.repository";
+import { finalizeSprintBadgesInTransaction } from "@/modules/gamification/gamification.service";
 import type { AuthContext } from "@/types/auth";
 
 export async function getSprintCompletionPreviewService(
@@ -382,6 +383,8 @@ export async function completeSprintService(
         },
       },
     });
+
+    await finalizeSprintBadgesInTransaction(tx, sprint.projectId, sprint.id);
 
     const refreshed = await sprintRepository.findDetailById(sprint.id, tx);
     if (!refreshed) {
