@@ -31,6 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { MyDayFocusCard } from "@/components/dashboard/my-day-focus-card";
+import { TeamStreakCard } from "@/components/gamification/team-streak-card";
 import { CopyZaloButton } from "@/components/shared/copy-zalo-button";
 import { ProjectStatusBadge, RoleBadge, SprintStatusBadge } from "@/components/shared/status-badge";
 import { MyAssignedTasksCard } from "@/components/tasks/my-assigned-tasks-card";
@@ -38,6 +39,7 @@ import { formatHcmDateTimeVi, formatHcmDateVi } from "@/lib/timezone";
 import { formatDashboardZaloSummary } from "@/lib/zalo-summary";
 import type { OperationalDashboardDTO } from "@/modules/dashboard/dashboard.service";
 import type { MyDayFocusDTO } from "@/modules/dashboard/my-day-focus.service";
+import type { ProjectGamificationOverviewDTO } from "@/modules/gamification/gamification.service";
 
 interface OperationalDashboardClientProps {
   actorName: string;
@@ -46,6 +48,7 @@ interface OperationalDashboardClientProps {
   permissionCount: number;
   dashboard: OperationalDashboardDTO;
   myFocus?: MyDayFocusDTO;
+  gamificationOverview?: ProjectGamificationOverviewDTO | null;
 }
 
 function getTimelineStateDescription(
@@ -71,6 +74,7 @@ export function OperationalDashboardClient({
   permissionCount,
   dashboard,
   myFocus,
+  gamificationOverview = null,
 }: OperationalDashboardClientProps) {
   const router = useRouter();
   const {
@@ -171,6 +175,9 @@ export function OperationalDashboardClient({
           </AlertDescription>
         </Alert>
       )}
+
+      {/* Team Gamification Pulse (Streak, Sprint Momentum & Recent Kudos) */}
+      {gamificationOverview ? <TeamStreakCard overview={gamificationOverview} /> : null}
 
       {/* Project Hero Operational Overview */}
       {selectedProject ? (

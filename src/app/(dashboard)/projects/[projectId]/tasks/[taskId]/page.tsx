@@ -12,6 +12,7 @@ import { hasPermission } from "@/modules/authorization/policy.service";
 import { requirePermissionOrRedirect } from "@/modules/authorization/require-auth";
 import { isAssignableProjectRole } from "@/modules/project-members/member.schema";
 import { listProjectMembersService } from "@/modules/project-members/member.service";
+import { getProjectGamificationOverviewService } from "@/modules/gamification/gamification.service";
 import { isWorkspaceAdmin } from "@/modules/projects/project.access";
 import {
   listTaskCommentsService,
@@ -69,6 +70,7 @@ export default async function TaskDetailPage({ params }: TaskDetailPageProps) {
     initialComments,
     mentionableMembers,
     initialSubtasks,
+    gamificationOverview,
   ] = await Promise.all([
     !isArchived &&
     isLeaderOrAdmin &&
@@ -85,6 +87,9 @@ export default async function TaskDetailPage({ params }: TaskDetailPageProps) {
     listTaskCommentsService(actor, task.id),
     listTaskMentionableMembersService(actor, task.id),
     listTaskSubtasksService(actor, task.id),
+    !isArchived && hasPermission(actor, PERMISSIONS.PROJECT_READ)
+      ? getProjectGamificationOverviewService(actor, task.projectId).catch(() => null)
+      : Promise.resolve(null),
   ]);
 
   const workloads =
@@ -139,6 +144,15 @@ export default async function TaskDetailPage({ params }: TaskDetailPageProps) {
         initialSubtasks={initialSubtasks}
         candidateTasks={candidateTasks}
         initialHistory={initialHistory}
+        kudosContext={
+          gamificationOverview && gamificationOverview.canSendKudos
+            ? {
+                recipients: gamificationOverview.kudosRecipients,
+                sentTodayCount: gamificationOverview.kudosSentTodayCount,
+                dailyLimit: gamificationOverview.kudosDailyLimit,
+              }
+            : null
+        }
         capabilities={{
           isLeaderOrAdmin,
           isAssignedMember,

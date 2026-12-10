@@ -294,3 +294,69 @@ export function formatDashboardZaloSummary(input: DashboardZaloSummaryInput): st
 
   return lines.join("\n");
 }
+
+export interface SprintWrappedZaloBadgeItem {
+  emoji: string;
+  name: string;
+  winnerNames: string[];
+  metricSummary: string;
+}
+
+export interface SprintWrappedZaloSummaryInput {
+  projectName: string;
+  sprintName: string;
+  dateRangeText: string;
+  isFinalized: boolean;
+  completedTasksCount: number;
+  totalTasksCount: number;
+  completionRatePercent: number;
+  completedEstimateHours: number;
+  tasksWithEstimateCount: number;
+  totalSubtasksCompleted: number;
+  kudosCount: number;
+  unlockedBadges: SprintWrappedZaloBadgeItem[];
+  sprintUrl?: string;
+}
+
+export function formatSprintWrappedZaloSummary(input: SprintWrappedZaloSummaryInput): string {
+  const headerPrefix = input.isFinalized
+    ? "🏆 [BẢNG VÀNG SPRINT WRAPPED]"
+    : "✨ [SPRINT WRAPPED — XEM TRƯỚC]";
+
+  const lines: string[] = [
+    `${headerPrefix} ${input.sprintName}`,
+    `📁 Dự án: ${input.projectName} | 🗓️ ${input.dateRangeText}`,
+    `✅ Task hoàn thành: ${input.completedTasksCount}/${input.totalTasksCount} (${input.completionRatePercent}%)`,
+    `⏱️ Giờ ước lượng đã chốt: ${input.completedEstimateHours}h (theo estimate kế hoạch trên ${input.tasksWithEstimateCount}/${input.totalTasksCount} task)`,
+  ];
+
+  const extraStats: string[] = [];
+  if (input.totalSubtasksCompleted > 0) {
+    extraStats.push(`🔪 ${input.totalSubtasksCompleted} subtask xong`);
+  }
+  if (input.kudosCount > 0) {
+    extraStats.push(`💛 ${input.kudosCount} lời cảm ơn Kudos`);
+  }
+  if (extraStats.length > 0) {
+    lines.push(`📌 Điểm nhấn: ${extraStats.join(" | ")}`);
+  }
+
+  if (input.unlockedBadges.length > 0) {
+    lines.push("");
+    lines.push("🎖️ GÓC VINH DANH HUY HIỆU VUI:");
+    for (const badge of input.unlockedBadges) {
+      lines.push(
+        `${badge.emoji} ${badge.name}: ${badge.winnerNames.join(", ")} (${badge.metricSummary})`
+      );
+    }
+  }
+
+  if (input.sprintUrl) {
+    lines.push("");
+    lines.push(`👉 Chi tiết Sprint: ${input.sprintUrl}`);
+  }
+
+  lines.push("🎉 Cảm ơn cả team đã cùng nhau chiến hết mình!");
+
+  return lines.join("\n");
+}

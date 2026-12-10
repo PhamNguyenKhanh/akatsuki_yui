@@ -28,6 +28,9 @@ import {
   X,
 } from "lucide-react";
 import { NotificationBell } from "@/components/features/notifications/notification-bell";
+import { GamificationProvider } from "@/components/gamification/gamification-provider";
+import { GamificationToggle } from "@/components/gamification/gamification-toggle";
+import { UserBadgeTitle } from "@/components/gamification/user-badge-title";
 import { GlobalCommandPalette } from "@/components/layout/global-command-palette";
 import { RoleBadge } from "@/components/shared/status-badge";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
@@ -427,9 +430,15 @@ export function AppShell({
   });
 
   const activeProjectSubItems = buildActiveProjectSubItems(activeProject, user.permissions);
+  const isInstructorOnly =
+    user.roles.includes(ROLES.INSTRUCTOR) &&
+    !user.roles.includes(ROLES.ADMIN) &&
+    !user.roles.includes(ROLES.LEADER) &&
+    !user.roles.includes(ROLES.MEMBER);
 
   return (
-    <div className="flex min-h-screen bg-background">
+    <GamificationProvider defaultEnabled={!isInstructorOnly}>
+      <div className="flex min-h-screen bg-background">
       {/* Desktop Sidebar */}
       <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-card lg:flex">
         <div className="flex h-16 items-center border-b border-border px-5">
@@ -504,6 +513,7 @@ export function AppShell({
 
           <div className="flex items-center gap-2 sm:gap-3">
             <GlobalCommandPalette />
+            <GamificationToggle />
             <ThemeSwitcher />
             {user.permissions.includes(PERMISSIONS.NOTIFICATION_READ) && (
               <NotificationBell userId={user.userId} initialUnreadCount={initialUnreadCount} />
@@ -511,9 +521,10 @@ export function AppShell({
             <div className="hidden items-center gap-2 sm:flex">
               <Link
                 href="/profile"
-                className="text-right text-sm font-medium text-foreground hover:underline"
+                className="inline-flex items-center gap-1 text-right text-sm font-medium text-foreground hover:underline"
               >
-                {user.fullName}
+                <span>{user.fullName}</span>
+                <UserBadgeTitle badgeCode={user.equippedBadgeCode} />
               </Link>
               {user.roles.map((role) => (
                 <RoleBadge key={role} role={role} />
@@ -533,5 +544,6 @@ export function AppShell({
         </main>
       </div>
     </div>
+    </GamificationProvider>
   );
 }

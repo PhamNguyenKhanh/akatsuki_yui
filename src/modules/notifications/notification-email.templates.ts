@@ -24,6 +24,7 @@ const TYPE_BADGE_LABELS: Record<NotificationType, string> = {
   TASK_REVIEW_REJECTED: "Task cần chỉnh sửa lại",
   TASK_COMMENT_MENTION: "Nhắc đến bạn trong bình luận Task",
   TASK_DEADLINE_REMINDER: "Nhắc hạn Deadline Task",
+  KUDOS_RECEIVED: "Lời cảm ơn Kudos mới",
   SYSTEM: "Thông báo Hệ thống",
 };
 

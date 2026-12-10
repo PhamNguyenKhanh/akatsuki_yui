@@ -21,6 +21,7 @@ model User {
   passwordHash         String           @db.VarChar(255)
   fullName             String           @db.VarChar(150)
   avatarUrl            String?          @db.Text
+  equippedBadgeCode    GamificationBadgeCode?
   status               UserStatus       @default(PENDING)
   tokenVersion         Int              @default(0)
   approvedAt           DateTime?
@@ -42,6 +43,10 @@ model User {
   taskHistoryEntries   TaskHistory[]    @relation("TaskHistoryActor")
   taskComments         TaskComment[]    @relation("TaskCommentAuthor")
   createdSubtasks      TaskSubtask[]    @relation("TaskSubtaskCreator")
+  completedSubtasks    TaskSubtask[]    @relation("TaskSubtaskCompleter")
+  earnedBadges         UserBadge[]      @relation("UserEarnedBadges")
+  sentKudos            TeamKudos[]      @relation("TeamKudosSender")
+  receivedKudos        TeamKudos[]      @relation("TeamKudosRecipient")
   uploadedDocuments    Document[]       @relation("DocumentUploadedBy")
   notifications        Notification[]   @relation("NotificationRecipient")
   actedNotifications   Notification[]   @relation("NotificationActor")
@@ -193,6 +198,8 @@ model Project {
   meetings        ProjectMeeting[]
   minutesConfig   ProjectMinutesConfig?
   meetingMinutes  MeetingMinutes[]
+  userBadges      UserBadge[]
+  kudos           TeamKudos[]
   activityLogs    ActivityLog[]
   archivedAt    DateTime?
   createdAt     DateTime         @default(now())
@@ -243,6 +250,7 @@ model Sprint {
   cancelledAt DateTime?
   tasks       Task[]
   documents   Document[]
+  userBadges  UserBadge[]
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 
@@ -313,6 +321,7 @@ model Task {
   history        TaskHistory[]
   comments       TaskComment[]
   subtasks       TaskSubtask[]
+  kudos          TeamKudos[]
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
 
@@ -409,20 +418,25 @@ model TaskComment {
 }
 
 model TaskSubtask {
-  id          String   @id @default(uuid()) @db.Uuid
-  taskId      String   @db.Uuid
-  createdById String   @db.Uuid
-  title       String   @db.VarChar(255)
-  isCompleted Boolean  @default(false)
-  sortOrder   Int      @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id            String    @id @default(uuid()) @db.Uuid
+  taskId        String    @db.Uuid
+  createdById   String    @db.Uuid
+  title         String    @db.VarChar(255)
+  isCompleted   Boolean   @default(false)
+  completedAt   DateTime?
+  completedById String?   @db.Uuid
+  sortOrder     Int       @default(0)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
-  task      Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  createdBy User @relation("TaskSubtaskCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  task        Task  @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  createdBy   User  @relation("TaskSubtaskCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  completedBy User? @relation("TaskSubtaskCompleter", fields: [completedById], references: [id], onDelete: SetNull)
 
   @@index([taskId, sortOrder, createdAt])
   @@index([createdById])
+  @@index([completedById])
+  @@index([taskId, isCompleted, completedAt])
 }
 
 enum DocumentCategory {
@@ -445,6 +459,7 @@ enum NotificationType {
   PROJECT_MEMBER_REMOVED
   PROJECT_LEADER_CHANGED
   TASK_DEADLINE_REMINDER
+  KUDOS_RECEIVED
   SYSTEM
 }
 
@@ -716,4 +731,63 @@ model MeetingMinutes {
 
   @@index([projectId, meetingDate(sort: Desc), createdAt(sort: Desc)])
   @@index([meetingId])
+}
+
+enum GamificationBadgeCode {
+  NIGHT_OWL
+  SPEEDRUNNER
+  CLUTCH_89
+  ONE_SHOT
+  GATEKEEPER
+  GOLD_TEAMMATE
+  SUBTASK_MASTER
+  FIREFIGHTER
+}
+
+enum KudosSticker {
+  BUG_HERO
+  TEAM_SUPPORT
+  GREAT_REVIEW
+  BRILLIANT_IDEA
+  THANK_YOU
+}
+
+model UserBadge {
+  id            String                @id @default(uuid()) @db.Uuid
+  projectId     String                @db.Uuid
+  sprintId      String                @db.Uuid
+  userId        String                @db.Uuid
+  badgeCode     GamificationBadgeCode
+  metricSummary String                @db.VarChar(255)
+  metricValue   Float                 @default(0)
+  awardedAt     DateTime              @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sprint  Sprint  @relation(fields: [sprintId], references: [id], onDelete: Cascade)
+  user    User    @relation("UserEarnedBadges", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sprintId, userId, badgeCode])
+  @@index([userId, awardedAt(sort: Desc)])
+  @@index([projectId, sprintId])
+}
+
+model TeamKudos {
+  id          String       @id @default(uuid()) @db.Uuid
+  projectId   String       @db.Uuid
+  taskId      String?      @db.Uuid
+  senderId    String       @db.Uuid
+  recipientId String       @db.Uuid
+  sticker     KudosSticker
+  message     String?      @db.VarChar(200)
+  createdAt   DateTime     @default(now())
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  task      Task?   @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  sender    User    @relation("TeamKudosSender", fields: [senderId], references: [id], onDelete: Restrict)
+  recipient User    @relation("TeamKudosRecipient", fields: [recipientId], references: [id], onDelete: Restrict)
+
+  @@index([projectId, createdAt(sort: Desc)])
+  @@index([recipientId, createdAt(sort: Desc)])
+  @@index([senderId, createdAt(sort: Desc)])
+  @@index([taskId, createdAt(sort: Desc)])
 }

@@ -20,6 +20,7 @@ export async function loadTrustedAuthContext(
       id: true,
       email: true,
       fullName: true,
+      equippedBadgeCode: true,
       status: true,
       tokenVersion: true,
       userRoles: {
@@ -70,6 +71,7 @@ export async function loadTrustedAuthContext(
     userId: user.id,
     email: user.email,
     fullName: user.fullName,
+    equippedBadgeCode: user.equippedBadgeCode ?? null,
     status: user.status,
     roles,
     permissions: Array.from(permissionSet),

@@ -14,6 +14,7 @@ export interface ProjectMemberDTO {
     id: string;
     fullName: string;
     email: string;
+    equippedBadgeCode?: string | null;
     status: UserStatus;
     workspaceRoles: RoleName[];
   };
@@ -31,6 +32,7 @@ export const projectMemberSelect = {
       id: true,
       fullName: true,
       email: true,
+      equippedBadgeCode: true,
       status: true,
       userRoles: {
         select: {
@@ -43,7 +45,17 @@ export const projectMemberSelect = {
   },
 } satisfies Prisma.ProjectMemberSelect;
 
-type ProjectMemberRecord = Prisma.ProjectMemberGetPayload<{ select: typeof projectMemberSelect }>;
+type ProjectMemberRecord = Omit<
+  Prisma.ProjectMemberGetPayload<{ select: typeof projectMemberSelect }>,
+  "user"
+> & {
+  user: Omit<
+    Prisma.ProjectMemberGetPayload<{ select: typeof projectMemberSelect }>["user"],
+    "equippedBadgeCode"
+  > & {
+    equippedBadgeCode?: string | null;
+  };
+};
 
 export function mapProjectMemberToDTO(record: ProjectMemberRecord): ProjectMemberDTO {
   return {
@@ -57,6 +69,7 @@ export function mapProjectMemberToDTO(record: ProjectMemberRecord): ProjectMembe
       id: record.user.id,
       fullName: record.user.fullName,
       email: record.user.email,
+      equippedBadgeCode: record.user.equippedBadgeCode ?? null,
       status: record.user.status,
       workspaceRoles: record.user.userRoles.map((ur) => ur.role.name as RoleName),
     },

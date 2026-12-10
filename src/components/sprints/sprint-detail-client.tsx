@@ -19,6 +19,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { SprintWrappedCard } from "@/components/gamification/sprint-wrapped-card";
 import { CopyZaloButton } from "@/components/shared/copy-zalo-button";
 import {
   SprintStatusBadge,
@@ -61,6 +62,7 @@ import {
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import type { SprintAnalyticsDTO } from "@/modules/sprints/sprint-analytics.service";
+import type { SprintWrappedDTO } from "@/modules/gamification/gamification.service";
 import {
   activateSprintAction,
   cancelSprintAction,
@@ -100,6 +102,7 @@ interface PendingTaskMoveConfirmation {
 interface SprintDetailClientProps {
   sprint: SprintDetailDTO;
   analytics: SprintAnalyticsDTO;
+  sprintWrapped?: SprintWrappedDTO | null;
   targetSprints: SprintTargetOptionDTO[];
   backlogCandidates: TaskSummaryDTO[];
   canManageSprint: boolean;
@@ -109,6 +112,7 @@ interface SprintDetailClientProps {
 export function SprintDetailClient({
   sprint,
   analytics,
+  sprintWrapped = null,
   targetSprints,
   backlogCandidates,
   canManageSprint,
@@ -423,6 +427,11 @@ export function SprintDetailClient({
       )}
 
       <SprintBurndownChart analytics={analytics} />
+
+      {sprintWrapped &&
+        (sprint.status === SprintStatus.ACTIVE || sprint.status === SprintStatus.COMPLETED) && (
+          <SprintWrappedCard wrapped={sprintWrapped} />
+        )}
 
       <Card>
         <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
