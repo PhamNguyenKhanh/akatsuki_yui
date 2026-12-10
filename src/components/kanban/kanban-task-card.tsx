@@ -5,6 +5,7 @@ import Link from "next/link";
 import { TaskStatus } from "@prisma/client";
 import { Calendar, CheckCircle2, GripVertical, Link2, Play, Send, XCircle } from "lucide-react";
 import { TaskPriorityBadge } from "@/components/shared/status-badge";
+import { SubtaskProgressBadge } from "@/components/tasks/subtask-progress-badge";
 import type { TaskReviewModalMode } from "@/components/tasks/task-review-modal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -136,6 +137,8 @@ export function KanbanTaskCard({
           );
         })()}
       </div>
+
+      <SubtaskProgressBadge stats={card.subtaskStats} showBar />
 
       {card.assignees.length > 0 ? (
         <div className="flex flex-wrap gap-1">
