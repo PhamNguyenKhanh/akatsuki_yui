@@ -155,7 +155,7 @@ export function TaskAssigneesCard({
                 <span>Chỉnh sửa</span>
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-md">
+            <DialogContent className="overflow-hidden sm:max-w-md">
               <DialogHeader>
                 <DialogTitle>Chỉnh sửa người thực hiện</DialogTitle>
                 <DialogDescription>
@@ -163,7 +163,7 @@ export function TaskAssigneesCard({
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="space-y-3">
+              <div className="min-w-0 space-y-3">
                 {errorMessage && (
                   <Alert variant="destructive">
                     <AlertDescription>{errorMessage}</AlertDescription>

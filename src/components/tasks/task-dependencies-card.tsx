@@ -174,7 +174,7 @@ export function TaskDependenciesCard({
                 <span>Chỉnh sửa</span>
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-lg">
+            <DialogContent className="overflow-hidden sm:max-w-lg">
               <DialogHeader>
                 <DialogTitle>Chỉnh sửa Task tiền điều kiện</DialogTitle>
                 <DialogDescription>
@@ -182,7 +182,7 @@ export function TaskDependenciesCard({
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="space-y-3">
+              <div className="min-w-0 space-y-3">
                 {errorMessage && (
                   <Alert variant="destructive">
                     <AlertDescription>{errorMessage}</AlertDescription>
