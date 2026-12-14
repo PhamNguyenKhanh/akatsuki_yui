@@ -260,21 +260,14 @@ export function TaskImportModal({
         }),
       });
 
-      const body = (await response.json().catch(() => null)) as
-        | {
-            success: true;
-            data: { createdCount: number; taskIds: string[] };
-          }
-        | {
-            success: false;
-            error?: { message?: string };
-          }
-        | null;
+      const body = (await response.json().catch(() => null)) as {
+        data?: { createdCount: number; taskIds: string[] };
+        error?: { message?: string };
+      } | null;
 
-      if (!response.ok || !body || !body.success) {
+      if (!response.ok || !body?.data) {
         const message =
-          (body && !body.success && body.error?.message) ||
-          "Không thể import danh sách Task. Vui lòng kiểm tra lại dữ liệu.";
+          body?.error?.message || "Không thể import danh sách Task. Vui lòng kiểm tra lại dữ liệu.";
         setSubmitError(message);
         toast.error(message);
         return;
