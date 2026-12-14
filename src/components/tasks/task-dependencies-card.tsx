@@ -121,10 +121,10 @@ export function TaskDependenciesCard({
         )}
 
         {canManageDependencies && !isArchived && (
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <div className="flex-1">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="min-w-0 flex-1">
               <Select value={selectedDepId} onValueChange={setSelectedDepId}>
-                <SelectTrigger>
+                <SelectTrigger className="w-full min-w-0 [&>span]:truncate">
                   <SelectValue
                     placeholder={
                       availableCandidates.length === 0
@@ -133,7 +133,7 @@ export function TaskDependenciesCard({
                     }
                   />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="max-w-[calc(100vw-2rem)]">
                   {availableCandidates.map((candidate) => (
                     <SelectItem key={candidate.id} value={candidate.id}>
                       {candidate.code} · {candidate.title} ({candidate.status})
@@ -145,6 +145,7 @@ export function TaskDependenciesCard({
             <Button
               type="button"
               size="sm"
+              className="shrink-0"
               disabled={!selectedDepId || busyKey !== null}
               onClick={handleAddDependency}
             >
