@@ -12,6 +12,7 @@ import {
 import {
   addTaskDependencyService,
   removeTaskDependencyService,
+  syncTaskDependenciesService,
 } from "@/modules/tasks/task-dependency.service";
 import type {
   TaskAssigneeDTO,
@@ -25,9 +26,14 @@ import type {
   ReviewDecisionInput,
   SubmitTaskReviewInput,
   SyncTaskAssigneesInput,
+  SyncTaskDependenciesInput,
   UpdateTaskInput,
 } from "@/modules/tasks/task.schema";
-import { createTaskService, deleteTaskService, updateTaskService } from "@/modules/tasks/task.service";
+import {
+  createTaskService,
+  deleteTaskService,
+  updateTaskService,
+} from "@/modules/tasks/task.service";
 import {
   approveTaskReviewService,
   rejectTaskReviewService,
@@ -197,6 +203,21 @@ export async function addTaskDependencyAction(
     return { ok: true, data: dependencies };
   } catch (error) {
     return toActionError(error, { action: "addTaskDependencyAction" });
+  }
+}
+
+export async function syncTaskDependenciesAction(
+  taskId: string,
+  input: SyncTaskDependenciesInput,
+  projectId?: string
+): Promise<ActionResult<TaskDependencyItemDTO[]>> {
+  try {
+    const actor = await requireActiveUser();
+    const dependencies = await syncTaskDependenciesService(actor, taskId, input);
+    revalidateTaskPaths(projectId, taskId);
+    return { ok: true, data: dependencies };
+  } catch (error) {
+    return toActionError(error, { action: "syncTaskDependenciesAction" });
   }
 }
 

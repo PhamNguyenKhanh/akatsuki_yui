@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { TaskStatus } from "@prisma/client";
-import { GitBranchPlus, Trash2 } from "lucide-react";
+import { Loader2, Pencil, Search } from "lucide-react";
 import { toast } from "sonner";
 import { TaskStatusBadge } from "@/components/shared/status-badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -12,13 +12,16 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { addTaskDependencyAction, removeTaskDependencyAction } from "@/modules/tasks/task.actions";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { syncTaskDependenciesAction } from "@/modules/tasks/task.actions";
 import type {
   ProjectTaskOptionDTO,
   TaskDependencyItemDTO,
@@ -35,6 +38,14 @@ interface TaskDependenciesCardProps {
   isArchived: boolean;
 }
 
+function setsEqual(a: Set<string>, b: Set<string>): boolean {
+  if (a.size !== b.size) return false;
+  for (const item of a) {
+    if (!b.has(item)) return false;
+  }
+  return true;
+}
+
 export function TaskDependenciesCard({
   projectId,
   taskId,
@@ -45,52 +56,91 @@ export function TaskDependenciesCard({
   isArchived,
 }: TaskDependenciesCardProps) {
   const router = useRouter();
-  const [selectedDepId, setSelectedDepId] = React.useState<string>("");
-  const [busyKey, setBusyKey] = React.useState<string | null>(null);
+  const [open, setOpen] = React.useState(false);
+  const [searchQuery, setSearchQuery] = React.useState("");
+  const [selectedIds, setSelectedIds] = React.useState<Set<string>>(new Set());
+  const [isSaving, setIsSaving] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
 
-  const existingDepIds = React.useMemo(
-    () => new Set(dependencies.map((dep) => dep.dependsOnTaskId)),
+  const currentDependencyIds = React.useMemo(
+    () => new Set(dependencies.map((item) => item.dependsOnTaskId)),
     [dependencies]
   );
 
-  const availableCandidates = React.useMemo(
-    () =>
-      candidateTasks.filter(
-        (candidate) => candidate.id !== taskId && !existingDepIds.has(candidate.id)
-      ),
-    [candidateTasks, existingDepIds, taskId]
+  const taskOptions = React.useMemo(() => {
+    const map = new Map<string, Pick<ProjectTaskOptionDTO, "id" | "code" | "title" | "status">>();
+    for (const candidate of candidateTasks) {
+      if (candidate.id !== taskId) {
+        map.set(candidate.id, {
+          id: candidate.id,
+          code: candidate.code,
+          title: candidate.title,
+          status: candidate.status,
+        });
+      }
+    }
+    for (const dep of dependencies) {
+      if (!map.has(dep.dependsOnTaskId)) {
+        map.set(dep.dependsOnTaskId, {
+          id: dep.dependsOnTask.id,
+          code: dep.dependsOnTask.code,
+          title: dep.dependsOnTask.title,
+          status: dep.dependsOnTask.status,
+        });
+      }
+    }
+    return Array.from(map.values());
+  }, [candidateTasks, dependencies, taskId]);
+
+  const filteredTasks = React.useMemo(() => {
+    const keyword = searchQuery.trim().toLowerCase();
+    if (!keyword) return taskOptions;
+    return taskOptions.filter(
+      (item) =>
+        item.code.toLowerCase().includes(keyword) ||
+        item.title.toLowerCase().includes(keyword) ||
+        item.status.toLowerCase().includes(keyword)
+    );
+  }, [taskOptions, searchQuery]);
+
+  const hasChanges = React.useMemo(
+    () => !setsEqual(selectedIds, currentDependencyIds),
+    [selectedIds, currentDependencyIds]
   );
 
-  async function handleAddDependency() {
-    if (!selectedDepId) return;
-    setBusyKey("add");
-    setErrorMessage(null);
-
-    const result = await addTaskDependencyAction(
-      taskId,
-      { dependsOnTaskId: selectedDepId },
-      projectId
-    );
-    setBusyKey(null);
-
-    if (!result.ok) {
-      setErrorMessage(result.error.message);
-      toast.error(result.error.message);
-      return;
+  function handleOpenChange(nextOpen: boolean) {
+    setOpen(nextOpen);
+    if (nextOpen) {
+      setSelectedIds(new Set(currentDependencyIds));
+      setSearchQuery("");
+      setErrorMessage(null);
     }
-
-    setSelectedDepId("");
-    toast.success("Đã thêm liên kết phụ thuộc.");
-    router.refresh();
   }
 
-  async function handleRemoveDependency(dependsOnTaskId: string, code: string) {
-    setBusyKey(`remove:${dependsOnTaskId}`);
+  function handleToggleTask(dependsOnTaskId: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(dependsOnTaskId)) {
+        next.delete(dependsOnTaskId);
+      } else {
+        next.add(dependsOnTaskId);
+      }
+      return next;
+    });
+    setErrorMessage(null);
+  }
+
+  async function handleSave() {
+    if (!hasChanges || isSaving) return;
+    setIsSaving(true);
     setErrorMessage(null);
 
-    const result = await removeTaskDependencyAction(taskId, dependsOnTaskId, projectId);
-    setBusyKey(null);
+    const result = await syncTaskDependenciesAction(
+      taskId,
+      { dependsOnTaskIds: Array.from(selectedIds) },
+      projectId
+    );
+    setIsSaving(false);
 
     if (!result.ok) {
       setErrorMessage(result.error.message);
@@ -98,63 +148,119 @@ export function TaskDependenciesCard({
       return;
     }
 
-    toast.success(`Đã gỡ phụ thuộc khỏi ${code}.`);
+    toast.success("Đã cập nhật danh sách phụ thuộc công việc.");
+    setOpen(false);
     router.refresh();
   }
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-base">
-          Phụ thuộc công việc ({dependencies.length} tiền điều kiện)
-        </CardTitle>
-        <CardDescription>
-          Task vẫn có thể bắt đầu thực hiện, nhưng chỉ được Approve lên DONE khi mọi Task tiền điều
-          kiện đã DONE. Không cho phép tạo chu trình.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {errorMessage && (
-          <Alert variant="destructive">
-            <AlertDescription>{errorMessage}</AlertDescription>
-          </Alert>
-        )}
+      <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
+        <div className="space-y-1.5">
+          <CardTitle className="text-base">
+            Phụ thuộc công việc ({dependencies.length} tiền điều kiện)
+          </CardTitle>
+          <CardDescription>
+            Task vẫn có thể bắt đầu thực hiện, nhưng chỉ được Approve lên DONE khi mọi Task tiền
+            điều kiện đã DONE. Không cho phép tạo chu trình.
+          </CardDescription>
+        </div>
 
         {canManageDependencies && !isArchived && (
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div className="min-w-0 flex-1">
-              <Select value={selectedDepId} onValueChange={setSelectedDepId}>
-                <SelectTrigger className="w-full min-w-0 [&>span]:truncate">
-                  <SelectValue
-                    placeholder={
-                      availableCandidates.length === 0
-                        ? "Không còn Task khả dụng để liên kết"
-                        : "Chọn Task tiền điều kiện..."
-                    }
-                  />
-                </SelectTrigger>
-                <SelectContent className="max-w-[calc(100vw-2rem)]">
-                  {availableCandidates.map((candidate) => (
-                    <SelectItem key={candidate.id} value={candidate.id}>
-                      {candidate.code} · {candidate.title} ({candidate.status})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <Button
-              type="button"
-              size="sm"
-              className="shrink-0"
-              disabled={!selectedDepId || busyKey !== null}
-              onClick={handleAddDependency}
-            >
-              <GitBranchPlus className="h-4 w-4" />
-              <span>{busyKey === "add" ? "Đang thêm..." : "Thêm phụ thuộc"}</span>
-            </Button>
-          </div>
-        )}
+          <Dialog open={open} onOpenChange={handleOpenChange}>
+            <DialogTrigger asChild>
+              <Button type="button" size="sm" variant="outline" className="shrink-0">
+                <Pencil className="h-3.5 w-3.5" />
+                <span>Chỉnh sửa</span>
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-lg">
+              <DialogHeader>
+                <DialogTitle>Chỉnh sửa Task tiền điều kiện</DialogTitle>
+                <DialogDescription>
+                  Tick để thêm hoặc bỏ tick để gỡ các Task cần hoàn thành trước Task này.
+                </DialogDescription>
+              </DialogHeader>
 
+              <div className="space-y-3">
+                {errorMessage && (
+                  <Alert variant="destructive">
+                    <AlertDescription>{errorMessage}</AlertDescription>
+                  </Alert>
+                )}
+
+                <div className="relative">
+                  <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    value={searchQuery}
+                    onChange={(event) => setSearchQuery(event.target.value)}
+                    placeholder="Tìm theo mã Task, tiêu đề hoặc trạng thái..."
+                    className="pl-9"
+                  />
+                </div>
+
+                <div className="max-h-72 overflow-y-auto rounded-md border divide-y divide-border">
+                  {filteredTasks.length === 0 ? (
+                    <p className="px-3 py-6 text-center text-sm text-muted-foreground">
+                      Không tìm thấy Task phù hợp.
+                    </p>
+                  ) : (
+                    filteredTasks.map((candidate) => {
+                      const checked = selectedIds.has(candidate.id);
+                      return (
+                        <label
+                          key={candidate.id}
+                          className="flex cursor-pointer items-start gap-3 px-3 py-2.5 text-sm hover:bg-slate-50"
+                        >
+                          <input
+                            type="checkbox"
+                            className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-primary"
+                            checked={checked}
+                            onChange={() => handleToggleTask(candidate.id)}
+                            disabled={isSaving}
+                          />
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex items-center gap-2">
+                              <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                                {candidate.code}
+                              </span>
+                              <span className="truncate font-medium text-slate-900">
+                                {candidate.title}
+                              </span>
+                            </div>
+                            <TaskStatusBadge status={candidate.status} />
+                          </div>
+                        </label>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setOpen(false)}
+                  disabled={isSaving}
+                >
+                  Hủy
+                </Button>
+                <Button
+                  type="button"
+                  onClick={() => void handleSave()}
+                  disabled={!hasChanges || isSaving}
+                >
+                  {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
+                  <span>{isSaving ? "Đang lưu..." : "Lưu"}</span>
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        )}
+      </CardHeader>
+
+      <CardContent className="space-y-4">
         <div className="space-y-2">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Cần hoàn thành trước (Predecessors)
@@ -166,11 +272,8 @@ export function TaskDependenciesCard({
               {dependencies.map((dep) => {
                 const isBlocking = dep.dependsOnTask.status !== TaskStatus.DONE;
                 return (
-                  <li
-                    key={dep.id}
-                    className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-sm"
-                  >
-                    <div className="min-w-0 flex-1 space-y-1">
+                  <li key={dep.id} className="px-3 py-2.5 text-sm">
+                    <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono text-xs text-muted-foreground">
                           {dep.dependsOnTask.code}
@@ -194,21 +297,6 @@ export function TaskDependenciesCard({
                         )}
                       </div>
                     </div>
-                    {canManageDependencies && !isArchived && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        className="h-8 px-2 text-muted-foreground hover:text-destructive"
-                        disabled={busyKey !== null}
-                        onClick={() =>
-                          handleRemoveDependency(dep.dependsOnTaskId, dep.dependsOnTask.code)
-                        }
-                      >
-                        <Trash2 className="h-4 w-4" />
-                        <span>Gỡ</span>
-                      </Button>
-                    )}
                   </li>
                 );
               })}

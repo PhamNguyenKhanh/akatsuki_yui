@@ -47,7 +47,8 @@ const httpUrlSchema = z
   .min(1, "Liên kết tham chiếu không được để trống.")
   .max(1000, "Liên kết tham chiếu không được vượt quá 1000 ký tự.")
   .refine((value) => isSafeHttpUrl(value), {
-    message: "Liên kết tham chiếu phải bắt đầu bằng http:// hoặc https:// và không chứa thông tin đăng nhập.",
+    message:
+      "Liên kết tham chiếu phải bắt đầu bằng http:// hoặc https:// và không chứa thông tin đăng nhập.",
   });
 
 export const referenceLinksSchema = z
@@ -287,6 +288,13 @@ export const addTaskDependencySchema = z.object({
   dependsOnTaskId: uuidSchema,
 });
 
+export const syncTaskDependenciesSchema = z.object({
+  dependsOnTaskIds: z
+    .array(uuidSchema)
+    .max(50, "Tối đa 50 Task tiền điều kiện cho mỗi Task.")
+    .transform((ids) => Array.from(new Set(ids))),
+});
+
 export const taskHistoryQuerySchema = paginationQuerySchema.extend({
   pageSize: z.coerce.number().int().min(1).max(100).default(10),
 });
@@ -300,4 +308,5 @@ export type AddTaskAssigneeInput = z.infer<typeof addTaskAssigneeSchema>;
 export type SubmitTaskReviewInput = z.input<typeof submitTaskReviewSchema>;
 export type ReviewDecisionInput = z.infer<typeof reviewDecisionSchema>;
 export type AddTaskDependencyInput = z.infer<typeof addTaskDependencySchema>;
+export type SyncTaskDependenciesInput = z.input<typeof syncTaskDependenciesSchema>;
 export type TaskHistoryQueryInput = z.input<typeof taskHistoryQuerySchema>;
