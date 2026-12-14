@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { SprintStatus } from "@prisma/client";
 import { ArrowLeft } from "lucide-react";
 import { ProjectStatusBadge } from "@/components/shared/status-badge";
 import {
@@ -17,6 +18,8 @@ import { listProjectMembersService } from "@/modules/project-members/member.serv
 import { isWorkspaceAdmin } from "@/modules/projects/project.access";
 import type { ProjectDTO } from "@/modules/projects/project.repository";
 import { getProjectDetailService } from "@/modules/projects/project.service";
+import type { SprintTargetOptionDTO } from "@/modules/sprints/sprint.repository";
+import { listProjectSprintsService } from "@/modules/sprints/sprint.service";
 import { taskListQuerySchema } from "@/modules/tasks/task.schema";
 import { listProjectTasksService } from "@/modules/tasks/task.service";
 
@@ -57,11 +60,13 @@ export default async function ProjectTasksPage({ params, searchParams }: Project
   const effectiveQuery = normalizedQueryResult.success ? rawQuery : {};
 
   const canReadMembers = hasPermission(actor, PERMISSIONS.PROJECT_READ);
-  const [tasksPage, members] = await Promise.all([
+  const canReadSprints = hasPermission(actor, PERMISSIONS.SPRINT_READ);
+  const [tasksPage, members, projectSprints] = await Promise.all([
     listProjectTasksService(actor, project.id, effectiveQuery),
     canReadMembers
       ? listProjectMembersService(actor, project.id, { includeHistory: false })
       : Promise.resolve([]),
+    canReadSprints ? listProjectSprintsService(actor, project.id) : Promise.resolve([]),
   ]);
 
   const assignableMembers: TaskAssignableMemberOption[] = members
@@ -72,8 +77,21 @@ export default async function ProjectTasksPage({ params, searchParams }: Project
       email: member.user.email,
     }));
 
+  const targetSprints: SprintTargetOptionDTO[] = projectSprints
+    .filter(
+      (sprint) => sprint.status === SprintStatus.PLANNED || sprint.status === SprintStatus.ACTIVE
+    )
+    .map((sprint) => ({
+      id: sprint.id,
+      name: sprint.name,
+      status: sprint.status,
+      startDate: sprint.startDate,
+      endDate: sprint.endDate,
+    }));
+
   const isAdminOrLeader = isWorkspaceAdmin(actor) || project.leaderId === actor.userId;
   const canCreateTask = hasPermission(actor, PERMISSIONS.TASK_CREATE) && isAdminOrLeader;
+  const canManageSprint = hasPermission(actor, PERMISSIONS.SPRINT_MANAGE) && isAdminOrLeader;
 
   const parsedFilters = normalizedQueryResult.success
     ? normalizedQueryResult.data
@@ -110,6 +128,8 @@ export default async function ProjectTasksPage({ params, searchParams }: Project
         page={tasksPage.page}
         totalPages={tasksPage.totalPages}
         canCreateTask={canCreateTask}
+        canManageSprint={canManageSprint}
+        targetSprints={targetSprints}
         assignableMembers={assignableMembers}
         initialFilters={{
           search: parsedFilters.search,

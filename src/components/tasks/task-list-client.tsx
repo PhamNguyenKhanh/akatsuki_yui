@@ -7,6 +7,7 @@ import { ProjectStatus, TaskPriority, TaskStatus } from "@prisma/client";
 import { AlertTriangle, Plus, RotateCcw, Search } from "lucide-react";
 import { TaskPriorityBadge, TaskStatusBadge } from "@/components/shared/status-badge";
 import { SubtaskProgressBadge } from "@/components/tasks/subtask-progress-badge";
+import { TaskImportModal } from "@/components/tasks/task-import-modal";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import type { SprintTargetOptionDTO } from "@/modules/sprints/sprint.repository";
 import type { TaskSummaryDTO } from "@/modules/tasks/task.repository";
 
 const ALL_VALUE = "__ALL__";
@@ -58,6 +60,8 @@ interface TaskListClientProps {
   page: number;
   totalPages: number;
   canCreateTask: boolean;
+  canManageSprint?: boolean;
+  targetSprints?: SprintTargetOptionDTO[];
   assignableMembers: TaskAssignableMemberOption[];
   initialFilters: {
     search?: string;
@@ -80,6 +84,8 @@ export function TaskListClient({
   page,
   totalPages,
   canCreateTask,
+  canManageSprint = false,
+  targetSprints = [],
   assignableMembers,
   initialFilters,
 }: TaskListClientProps) {
@@ -195,12 +201,19 @@ export function TaskListClient({
               <Link href={`/projects/${projectId}/kanban`}>Kanban</Link>
             </Button>
             {canCreateTask && !isArchived && (
-              <Button asChild size="sm">
-                <Link href={`/projects/${projectId}/tasks/new`}>
-                  <Plus className="h-4 w-4" />
-                  <span>Tạo Task mới</span>
-                </Link>
-              </Button>
+              <>
+                <TaskImportModal
+                  projectId={projectId}
+                  targetSprints={targetSprints}
+                  canManageSprint={canManageSprint}
+                />
+                <Button asChild size="sm">
+                  <Link href={`/projects/${projectId}/tasks/new`}>
+                    <Plus className="h-4 w-4" />
+                    <span>Tạo Task mới</span>
+                  </Link>
+                </Button>
+              </>
             )}
           </div>
         </CardHeader>

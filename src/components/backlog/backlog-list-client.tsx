@@ -8,6 +8,7 @@ import { CalendarClock, Kanban, Layers, Plus, Search, SendToBack } from "lucide-
 import { AddToSprintDialog } from "@/components/backlog/add-to-sprint-dialog";
 import { TaskPriorityBadge, TaskStatusBadge } from "@/components/shared/status-badge";
 import { SubtaskProgressBadge } from "@/components/tasks/subtask-progress-badge";
+import { TaskImportModal } from "@/components/tasks/task-import-modal";
 import type { TaskAssignableMemberOption } from "@/components/tasks/task-list-client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -200,12 +201,19 @@ export function BacklogListClient({
                 </Link>
               </Button>
               {canCreateTask && !isArchived && (
-                <Button asChild size="sm">
-                  <Link href={`/projects/${projectId}/tasks/new`}>
-                    <Plus className="h-4 w-4" />
-                    <span>Tạo Task vào Backlog</span>
-                  </Link>
-                </Button>
+                <>
+                  <TaskImportModal
+                    projectId={projectId}
+                    targetSprints={targetSprints}
+                    canManageSprint={canManageSprint}
+                  />
+                  <Button asChild size="sm">
+                    <Link href={`/projects/${projectId}/tasks/new`}>
+                      <Plus className="h-4 w-4" />
+                      <span>Tạo Task vào Backlog</span>
+                    </Link>
+                  </Button>
+                </>
               )}
             </div>
           </div>
