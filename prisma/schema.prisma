@@ -59,7 +59,9 @@ model User {
   updatedMeetingMinutes MeetingMinutes[]         @relation("UserUpdatedMeetingMinutes")
   createdWeeklyReports  ProjectWeeklyReport[]    @relation("UserCreatedWeeklyReports")
   updatedWeeklyReports  ProjectWeeklyReport[]    @relation("UserUpdatedWeeklyReports")
-  activityLogs         ActivityLog[]
+  hiddenTasks           Task[]                   @relation("TaskHiddenBy")
+  hiddenSprints         Sprint[]                 @relation("SprintHiddenBy")
+  activityLogs          ActivityLog[]
   auditLogs            AuditLog[]
   createdAt            DateTime         @default(now())
   updatedAt            DateTime         @updatedAt
@@ -251,6 +253,10 @@ model Sprint {
   activatedAt DateTime?
   completedAt DateTime?
   cancelledAt DateTime?
+  isHidden    Boolean      @default(false)
+  hiddenAt    DateTime?
+  hiddenById  String?      @db.Uuid
+  hiddenBy    User?        @relation("SprintHiddenBy", fields: [hiddenById], references: [id], onDelete: SetNull)
   tasks       Task[]
   documents   Document[]
   userBadges  UserBadge[]
@@ -259,8 +265,10 @@ model Sprint {
 
   @@unique([projectId, id])
   @@index([projectId, status])
+  @@index([projectId, isHidden, status])
   @@index([projectId, startDate, endDate])
   @@index([createdById])
+  @@index([hiddenById])
 }
 
 enum TaskStatus {
@@ -297,6 +305,8 @@ enum TaskHistoryAction {
   SPRINT_ASSIGNED
   SPRINT_REMOVED
   SPRINT_MOVED
+  HIDDEN
+  UNHIDDEN
 }
 
 model Task {
@@ -317,6 +327,10 @@ model Task {
   referenceLinks Json?
   progressNotes  String?          @db.Text
   completedAt    DateTime?
+  isHidden       Boolean          @default(false)
+  hiddenAt       DateTime?
+  hiddenById     String?          @db.Uuid
+  hiddenBy       User?            @relation("TaskHiddenBy", fields: [hiddenById], references: [id], onDelete: SetNull)
   assignees      TaskAssignee[]
   dependencies   TaskDependency[] @relation("TaskDependencies")
   dependents     TaskDependency[] @relation("TaskDependents")
@@ -329,12 +343,14 @@ model Task {
   updatedAt      DateTime         @updatedAt
 
   @@index([projectId, status])
+  @@index([projectId, isHidden, status])
   @@index([projectId, sprintId, status])
   @@index([sprintId, status])
   @@index([projectId, priority])
   @@index([projectId, deadline])
   @@index([projectId, completedAt])
   @@index([createdById])
+  @@index([hiddenById])
 }
 
 model TaskAssignee {

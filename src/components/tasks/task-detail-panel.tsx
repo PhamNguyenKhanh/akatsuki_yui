@@ -27,6 +27,7 @@ import { TaskHistoryTimeline } from "@/components/tasks/task-history-timeline";
 import { TaskSubtasksCard } from "@/components/tasks/task-subtasks-card";
 import type { TaskAssignableMemberOption } from "@/components/tasks/task-list-client";
 import { TaskReviewModal, type TaskReviewModalMode } from "@/components/tasks/task-review-modal";
+import { TaskVisibilityButton } from "@/components/tasks/visibility-toggle-button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -93,6 +94,7 @@ interface TaskDetailPanelProps {
     dailyLimit: number;
   } | null;
   capabilities: {
+    isAdmin?: boolean;
     isLeaderOrAdmin: boolean;
     isAssignedMember: boolean;
     isInstructorOnly: boolean;
@@ -281,6 +283,16 @@ export function TaskDetailPanel({
                   </Badge>
                 </Link>
               )}
+              {task.isHidden && (
+                <Badge variant="outline" className="border-slate-400 bg-slate-100 text-slate-700">
+                  Đã ẩn
+                </Badge>
+              )}
+              {!task.isHidden && task.sprint?.isHidden && (
+                <Badge variant="outline" className="border-slate-400 bg-slate-100 text-slate-700">
+                  Đã ẩn (theo Sprint)
+                </Badge>
+              )}
               {task.isOverdue && (
                 <Badge variant="outline" className="border-red-300 bg-red-50 text-red-800">
                   Quá hạn
@@ -306,6 +318,14 @@ export function TaskDetailPanel({
           </div>
 
           <div className="flex flex-wrap gap-2">
+            {capabilities.isAdmin && !isArchived && (
+              <TaskVisibilityButton
+                taskId={task.id}
+                taskTitle={task.title}
+                taskStatus={task.status}
+                isHidden={Boolean(task.isHidden)}
+              />
+            )}
             {kudosContext && !isArchived ? (
               <TaskKudosButton
                 projectId={task.projectId}

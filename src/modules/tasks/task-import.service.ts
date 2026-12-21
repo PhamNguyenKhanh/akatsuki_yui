@@ -62,10 +62,11 @@ export async function bulkImportTasksService(
           projectId: true,
           name: true,
           status: true,
+          isHidden: true,
         },
       });
 
-      if (!sprint || sprint.projectId !== project.id) {
+      if (!sprint || sprint.projectId !== project.id || sprint.isHidden) {
         throw notFoundError("Không tìm thấy Sprint đích trong Project này.");
       }
 

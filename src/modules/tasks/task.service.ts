@@ -42,6 +42,7 @@ import {
   taskListQuerySchema,
   updateTaskSchema,
 } from "@/modules/tasks/task.schema";
+import { canActorIncludeHidden } from "@/modules/tasks/visibility";
 import type { AuthContext } from "@/types/auth";
 
 function areStringArraysEqual(a: string[], b: string[]): boolean {
@@ -81,7 +82,10 @@ export async function listProjectTasksService(
   }
 
   await assertProjectReadAccess(actor, validProjectId);
-  return taskRepository.findManyByProjectPaginated(validProjectId, parsed.data);
+  return taskRepository.findManyByProjectPaginated(validProjectId, {
+    ...parsed.data,
+    includeHidden: canActorIncludeHidden(actor, parsed.data.includeHidden),
+  });
 }
 
 export async function getProjectTaskStatsService(

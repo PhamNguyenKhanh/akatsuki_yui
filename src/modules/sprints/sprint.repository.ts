@@ -13,6 +13,7 @@ import {
   taskSummarySelect,
   type TaskSummaryDTO,
 } from "@/modules/tasks/task.repository";
+import { VISIBLE_SPRINT_WHERE } from "@/modules/tasks/visibility";
 
 export interface SprintTaskStatsDTO {
   totalTasks: number;
@@ -70,6 +71,7 @@ export interface SprintSummaryDTO {
   activatedAt: Date | null;
   completedAt: Date | null;
   cancelledAt: Date | null;
+  isHidden?: boolean;
   createdAt: Date;
   updatedAt: Date;
   taskStats: SprintTaskStatsDTO;
@@ -190,9 +192,11 @@ const sprintSummaryBaseSelect = {
   activatedAt: true,
   completedAt: true,
   cancelledAt: true,
+  isHidden: true,
   createdAt: true,
   updatedAt: true,
   tasks: {
+    where: { isHidden: false },
     select: {
       status: true,
       deadline: true,
@@ -217,6 +221,7 @@ function mapSprintSummary(row: RawSprintSummary, now: Date): SprintSummaryDTO {
     activatedAt: row.activatedAt,
     completedAt: row.completedAt,
     cancelledAt: row.cancelledAt,
+    isHidden: row.isHidden,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     taskStats: computeSprintTaskStats(row.tasks, now),
@@ -238,6 +243,10 @@ export const sprintRepository = {
   ): Promise<SprintSummaryDTO[]> {
     const now = new Date();
     const andConditions: Prisma.SprintWhereInput[] = [{ projectId }];
+
+    if (!query.includeHidden) {
+      andConditions.push(VISIBLE_SPRINT_WHERE);
+    }
 
     if (query.status) {
       andConditions.push({ status: query.status });
@@ -314,9 +323,11 @@ export const sprintRepository = {
         activatedAt: true,
         completedAt: true,
         cancelledAt: true,
+        isHidden: true,
         createdAt: true,
         updatedAt: true,
         tasks: {
+          where: { isHidden: false },
           orderBy: [{ deadline: "asc" }, { priority: "desc" }, { createdAt: "asc" }],
           select: taskSummarySelect,
         },
@@ -361,6 +372,7 @@ export const sprintRepository = {
       activatedAt: row.activatedAt,
       completedAt: row.completedAt,
       cancelledAt: row.cancelledAt,
+      isHidden: row.isHidden,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
       taskStats: computeSprintTaskStats(mappedTasks, now),
@@ -385,6 +397,7 @@ export const sprintRepository = {
     return tx.sprint.findMany({
       where: {
         projectId,
+        ...VISIBLE_SPRINT_WHERE,
         status: { in: [SprintStatus.PLANNED, SprintStatus.ACTIVE] },
         ...(excludeSprintId ? { id: { not: excludeSprintId } } : {}),
         startDate: { lte: endDate },
@@ -409,6 +422,7 @@ export const sprintRepository = {
     const rows = await tx.sprint.findMany({
       where: {
         projectId,
+        ...VISIBLE_SPRINT_WHERE,
         status: { in: [SprintStatus.PLANNED, SprintStatus.ACTIVE] },
         ...(excludeSprintId ? { id: { not: excludeSprintId } } : {}),
       },
@@ -464,9 +478,11 @@ export const sprintRepository = {
         activatedAt: true,
         completedAt: true,
         cancelledAt: true,
+        isHidden: true,
         createdAt: true,
         updatedAt: true,
         tasks: {
+          where: { isHidden: false },
           orderBy: [{ deadline: "asc" }, { priority: "desc" }, { createdAt: "asc" }],
           select: taskSummarySelect,
         },

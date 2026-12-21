@@ -154,6 +154,7 @@ export default async function TaskDetailPage({ params }: TaskDetailPageProps) {
             : null
         }
         capabilities={{
+          isAdmin: isWorkspaceAdmin(actor),
           isLeaderOrAdmin,
           isAssignedMember,
           isInstructorOnly,

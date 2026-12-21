@@ -93,6 +93,7 @@ export default async function SprintDetailPage({ params, searchParams }: SprintD
       sprintWrapped={sprintWrapped}
       targetSprints={targetSprints}
       backlogCandidates={backlogPage?.items ?? []}
+      isAdmin={isWorkspaceAdmin(actor)}
       canManageSprint={canManageSprint}
       overlapWarning={rawQuery.overlap}
     />

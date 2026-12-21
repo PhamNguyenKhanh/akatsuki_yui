@@ -7,6 +7,7 @@ import { uuidSchema } from "@/lib/validations/common";
 import {
   assertProjectLeaderAccess,
   assertProjectReadAccess,
+  isWorkspaceAdmin,
 } from "@/modules/projects/project.access";
 import type { AuthContext } from "@/types/auth";
 
@@ -110,6 +111,8 @@ export async function loadSprintRecordOrThrow(
       activatedAt: true,
       completedAt: true,
       cancelledAt: true,
+      isHidden: true,
+      hiddenAt: true,
       createdAt: true,
       updatedAt: true,
     },
@@ -132,6 +135,13 @@ export async function assertSprintReadAccess(
   tx: Prisma.TransactionClient = prisma
 ) {
   const sprint = await loadSprintRecordOrThrow(sprintId, tx);
+  if (!isWorkspaceAdmin(actor) && sprint.isHidden) {
+    throw new AppError({
+      statusCode: 404,
+      code: "SPRINT_NOT_FOUND",
+      message: "Không tìm thấy Sprint yêu cầu.",
+    });
+  }
   const project = await assertProjectReadAccess(actor, sprint.projectId, tx);
   return { sprint, project };
 }
@@ -142,6 +152,13 @@ export async function assertSprintManageAccess(
   tx: Prisma.TransactionClient = prisma
 ) {
   const sprint = await loadSprintRecordOrThrow(sprintId, tx);
+  if (!isWorkspaceAdmin(actor) && sprint.isHidden) {
+    throw new AppError({
+      statusCode: 404,
+      code: "SPRINT_NOT_FOUND",
+      message: "Không tìm thấy Sprint yêu cầu.",
+    });
+  }
   const project = await assertProjectLeaderAccess(actor, sprint.projectId, tx);
   assertProjectNotArchivedForSprintMutation(project.status);
   return { sprint, project };

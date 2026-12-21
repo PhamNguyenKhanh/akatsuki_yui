@@ -1,6 +1,7 @@
 import "server-only";
 import { NotificationType, ProjectMeetingStatus, TaskPriority, TaskStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { VISIBLE_TASK_WHERE } from "@/modules/tasks/visibility";
 import { sanitizeExternalHttpUrl } from "@/lib/safe-url";
 import { formatPgDateYmd } from "@/lib/timezone";
 import { buildAccessibleProjectsWhere, isWorkspaceAdmin } from "@/modules/projects/project.access";
@@ -82,6 +83,7 @@ export async function getMyDayFocusService(
 
     prisma.task.findMany({
       where: {
+        ...VISIBLE_TASK_WHERE,
         status: TaskStatus.IN_PROGRESS,
         assignees: { some: { userId: actor.userId } },
         project: projectScopeWhere,

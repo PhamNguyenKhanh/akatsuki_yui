@@ -13,6 +13,7 @@ import {
   assertProjectReadAccess,
   isWorkspaceAdmin,
 } from "@/modules/projects/project.access";
+import { isTaskEffectivelyHidden } from "@/modules/tasks/visibility";
 import type { AuthContext } from "@/types/auth";
 
 export function parseTaskId(taskId: string): string {
@@ -144,6 +145,13 @@ export async function loadTaskRecordOrThrow(taskId: string, tx: Prisma.Transacti
       referenceLinks: true,
       progressNotes: true,
       completedAt: true,
+      isHidden: true,
+      sprintId: true,
+      sprint: {
+        select: {
+          isHidden: true,
+        },
+      },
       updatedAt: true,
     },
   });
@@ -161,6 +169,9 @@ export async function assertTaskReadAccess(
   tx: Prisma.TransactionClient = prisma
 ) {
   const task = await loadTaskRecordOrThrow(taskId, tx);
+  if (!isWorkspaceAdmin(actor) && isTaskEffectivelyHidden(task)) {
+    throw notFoundError("Không tìm thấy Task yêu cầu.");
+  }
   const project = await assertProjectReadAccess(actor, task.projectId, tx);
   return { task, project };
 }
@@ -173,6 +184,9 @@ export async function assertTaskLeaderAccess(
 ) {
   await lockProjectAndTaskForMutation(tx, taskId, options);
   const task = await loadTaskRecordOrThrow(taskId, tx);
+  if (!isWorkspaceAdmin(actor) && isTaskEffectivelyHidden(task)) {
+    throw notFoundError("Không tìm thấy Task yêu cầu.");
+  }
   const project = await assertProjectLeaderAccess(actor, task.projectId, tx);
   return { task, project };
 }

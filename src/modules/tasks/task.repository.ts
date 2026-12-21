@@ -11,11 +11,13 @@ import {
 import { prisma } from "@/lib/prisma";
 import { sanitizeExternalHttpUrl } from "@/lib/safe-url";
 import { formatTaskCode, type ParsedTaskListQuery } from "@/modules/tasks/task.schema";
+import { VISIBLE_TASK_WHERE } from "@/modules/tasks/visibility";
 
 export interface TaskSprintRefDTO {
   id: string;
   name: string;
   status: SprintStatus;
+  isHidden?: boolean;
 }
 
 export interface TaskUserSummaryDTO {
@@ -128,6 +130,7 @@ export interface TaskSummaryDTO {
   referenceLinks: string[];
   progressNotes: string | null;
   completedAt: Date | null;
+  isHidden?: boolean;
   isOverdue: boolean;
   assignees: TaskAssigneeDTO[];
   dependencyCount: number;
@@ -282,6 +285,7 @@ export const taskSummarySelect = {
       id: true,
       name: true,
       status: true,
+      isHidden: true,
     },
   },
   createdById: true,
@@ -302,6 +306,7 @@ export const taskSummarySelect = {
   referenceLinks: true,
   progressNotes: true,
   completedAt: true,
+  isHidden: true,
   createdAt: true,
   updatedAt: true,
   assignees: {
@@ -341,6 +346,7 @@ const taskDetailSelect = {
       id: true,
       name: true,
       status: true,
+      isHidden: true,
     },
   },
   createdById: true,
@@ -369,6 +375,7 @@ const taskDetailSelect = {
   referenceLinks: true,
   progressNotes: true,
   completedAt: true,
+  isHidden: true,
   createdAt: true,
   updatedAt: true,
   assignees: {
@@ -467,6 +474,7 @@ export function mapTaskSummary(row: RawTaskSummary, now: Date): TaskSummaryDTO {
     referenceLinks: mapReferenceLinks(row.referenceLinks),
     progressNotes: row.progressNotes,
     completedAt: row.completedAt,
+    isHidden: row.isHidden,
     isOverdue: computeIsTaskOverdue(row.status, row.deadline, now),
     assignees: row.assignees,
     dependencyCount,
@@ -521,6 +529,7 @@ function mapTaskDetail(row: RawTaskDetail, now: Date): TaskDetailDTO {
     referenceLinks: mapReferenceLinks(row.referenceLinks),
     progressNotes: row.progressNotes,
     completedAt: row.completedAt,
+    isHidden: row.isHidden,
     isOverdue: computeIsTaskOverdue(row.status, row.deadline, now),
     assignees: row.assignees,
     dependencyCount: dependencies.length,
@@ -552,6 +561,7 @@ export interface TaskFilterCriteria {
   overdueOnly?: boolean;
   sprintId?: string;
   backlogOnly?: boolean;
+  includeHidden?: boolean;
   deadlineFrom?: Date;
   deadlineTo?: Date;
 }
@@ -562,6 +572,10 @@ export function buildTaskProjectWhereInput(
   now: Date = new Date()
 ): Prisma.TaskWhereInput {
   const andConditions: Prisma.TaskWhereInput[] = [{ projectId }];
+
+  if (!filter.includeHidden) {
+    andConditions.push(VISIBLE_TASK_WHERE);
+  }
 
   if (filter.status) {
     andConditions.push({ status: filter.status });
@@ -693,12 +707,13 @@ export const taskRepository = {
     const [grouped, overdueCount] = await Promise.all([
       tx.task.groupBy({
         by: ["status"],
-        where: { projectId },
+        where: { projectId, ...VISIBLE_TASK_WHERE },
         _count: { _all: true },
       }),
       tx.task.count({
         where: {
           projectId,
+          ...VISIBLE_TASK_WHERE,
           status: { not: TaskStatus.DONE },
           deadline: { lt: now },
         },
@@ -740,6 +755,7 @@ export const taskRepository = {
     const now = new Date();
     const rows = await tx.task.findMany({
       where: {
+        ...VISIBLE_TASK_WHERE,
         status: { not: TaskStatus.DONE },
         project: {
           status: { not: ProjectStatus.ARCHIVED },
@@ -840,6 +856,7 @@ export const taskRepository = {
     const rows = await tx.task.findMany({
       where: {
         projectId,
+        ...VISIBLE_TASK_WHERE,
         ...(excludeTaskId ? { id: { not: excludeTaskId } } : {}),
       },
       orderBy: [{ deadline: "asc" }, { createdAt: "desc" }],

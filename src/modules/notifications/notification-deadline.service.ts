@@ -1,6 +1,7 @@
 import "server-only";
 import { NotificationType, ProjectStatus, TaskStatus, UserStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { VISIBLE_TASK_WHERE } from "@/modules/tasks/visibility";
 import { BUSINESS_TIMEZONE, formatDateKeyInHoChiMinh, formatHcmDateTimeVi } from "@/lib/timezone";
 import { createNotificationsInTransaction } from "@/modules/notifications/notification.service";
 import type {
@@ -49,6 +50,7 @@ export async function runDeadlineReminderBatch(
 
   const candidateTasks = await prisma.task.findMany({
     where: {
+      ...VISIBLE_TASK_WHERE,
       status: { not: TaskStatus.DONE },
       project: {
         status: ProjectStatus.ACTIVE,

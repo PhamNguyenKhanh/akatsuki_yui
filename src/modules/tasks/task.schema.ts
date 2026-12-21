@@ -179,6 +179,7 @@ export const taskListQuerySchema = paginationQuerySchema
     overdueOnly: optionalBooleanQuerySchema,
     sprintId: uuidSchema.optional(),
     backlogOnly: optionalBooleanQuerySchema,
+    includeHidden: optionalBooleanQuerySchema,
     deadlineFrom: optionalFilterDateSchema("start"),
     deadlineTo: optionalFilterDateSchema("end"),
     sortBy: z

@@ -7,6 +7,8 @@ import { ProjectStatus, SprintStatus } from "@prisma/client";
 import {
   ArrowRight,
   Calendar,
+  Eye,
+  EyeOff,
   Kanban,
   Layers,
   Plus,
@@ -16,6 +18,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { SprintStatusBadge } from "@/components/shared/status-badge";
+import { SprintVisibilityButton } from "@/components/tasks/visibility-toggle-button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -54,10 +57,12 @@ interface SprintListClientProps {
   projectId: string;
   projectStatus: ProjectStatus;
   sprints: SprintSummaryDTO[];
+  isAdmin?: boolean;
   canManageSprint: boolean;
   initialFilters: {
     search?: string;
     status?: SprintStatus;
+    includeHidden?: boolean;
   };
 }
 
@@ -65,6 +70,7 @@ export function SprintListClient({
   projectId,
   projectStatus,
   sprints,
+  isAdmin = false,
   canManageSprint,
   initialFilters,
 }: SprintListClientProps) {
@@ -73,18 +79,21 @@ export function SprintListClient({
   const [statusFilter, setStatusFilter] = React.useState<string>(
     initialFilters.status ?? ALL_STATUS
   );
+  const [includeHidden, setIncludeHidden] = React.useState(Boolean(initialFilters.includeHidden));
   const [busySprintId, setBusySprintId] = React.useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = React.useState<SprintSummaryDTO | null>(null);
 
   const isArchived = projectStatus === ProjectStatus.ARCHIVED;
 
-  function pushFilters(next: { search?: string; status?: string }) {
+  function pushFilters(next: { search?: string; status?: string; includeHidden?: boolean }) {
     const params = new URLSearchParams();
     const s = next.search !== undefined ? next.search : searchInput;
     const st = next.status !== undefined ? next.status : statusFilter;
+    const ih = next.includeHidden !== undefined ? next.includeHidden : includeHidden;
 
     if (s.trim()) params.set("search", s.trim());
     if (st && st !== ALL_STATUS) params.set("status", st);
+    if (isAdmin && ih) params.set("includeHidden", "true");
 
     const qs = params.toString();
     router.push(qs ? `/projects/${projectId}/sprints?${qs}` : `/projects/${projectId}/sprints`);
@@ -166,6 +175,21 @@ export function SprintListClient({
             </form>
 
             <div className="flex flex-wrap gap-2">
+              {isAdmin && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={includeHidden ? "secondary" : "outline"}
+                  onClick={() => {
+                    const next = !includeHidden;
+                    setIncludeHidden(next);
+                    pushFilters({ includeHidden: next });
+                  }}
+                >
+                  {includeHidden ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                  <span>{includeHidden ? "Đang hiện mục đã ẩn" : "Hiện mục đã ẩn"}</span>
+                </Button>
+              )}
               <Button asChild variant="outline" size="sm">
                 <Link href={`/projects/${projectId}/backlog`}>
                   <Layers className="h-4 w-4" />
@@ -216,7 +240,10 @@ export function SprintListClient({
               (sprint.status === SprintStatus.PLANNED || sprint.status === SprintStatus.ACTIVE);
 
             return (
-              <Card key={sprint.id} className="flex flex-col justify-between">
+              <Card
+                key={sprint.id}
+                className={`flex flex-col justify-between ${sprint.isHidden ? "border-dashed bg-slate-50/70 opacity-85" : ""}`}
+              >
                 <CardHeader className="space-y-2 pb-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="space-y-1">
@@ -233,7 +260,17 @@ export function SprintListClient({
                         </span>
                       </div>
                     </div>
-                    <SprintStatusBadge status={sprint.status} />
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {sprint.isHidden && (
+                        <Badge
+                          variant="outline"
+                          className="border-slate-400 bg-slate-100 text-slate-700"
+                        >
+                          Đã ẩn
+                        </Badge>
+                      )}
+                      <SprintStatusBadge status={sprint.status} />
+                    </div>
                   </div>
                   {sprint.goal && (
                     <CardDescription className="line-clamp-2">{sprint.goal}</CardDescription>
@@ -327,6 +364,16 @@ export function SprintListClient({
                             <span>Xóa</span>
                           </Button>
                         )}
+                      {isAdmin && !isArchived && (
+                        <SprintVisibilityButton
+                          sprintId={sprint.id}
+                          sprintName={sprint.name}
+                          sprintStatus={sprint.status}
+                          taskCount={sprint.taskStats.totalTasks}
+                          isHidden={Boolean(sprint.isHidden)}
+                          compact
+                        />
+                      )}
                     </div>
                     <Button asChild size="sm">
                       <Link href={`/projects/${projectId}/sprints/${sprint.id}`}>

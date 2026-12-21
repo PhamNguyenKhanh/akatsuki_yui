@@ -31,6 +31,7 @@ import { AssignBacklogDialog } from "@/components/sprints/assign-backlog-dialog"
 import { SprintBurndownChart } from "@/components/sprints/sprint-burndown-chart";
 import { SprintCompleteModal } from "@/components/sprints/sprint-complete-modal";
 import { SubtaskProgressBadge } from "@/components/tasks/subtask-progress-badge";
+import { SprintVisibilityButton } from "@/components/tasks/visibility-toggle-button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -106,6 +107,7 @@ interface SprintDetailClientProps {
   sprintWrapped?: SprintWrappedDTO | null;
   targetSprints: SprintTargetOptionDTO[];
   backlogCandidates: TaskSummaryDTO[];
+  isAdmin?: boolean;
   canManageSprint: boolean;
   overlapWarning?: string;
 }
@@ -116,6 +118,7 @@ export function SprintDetailClient({
   sprintWrapped = null,
   targetSprints,
   backlogCandidates,
+  isAdmin = false,
   canManageSprint,
   overlapWarning,
 }: SprintDetailClientProps) {
@@ -247,6 +250,11 @@ export function SprintDetailClient({
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">{sprint.name}</h1>
             <SprintStatusBadge status={sprint.status} />
+            {sprint.isHidden && (
+              <Badge variant="outline" className="border-slate-400 bg-slate-100 text-slate-700">
+                Đã ẩn
+              </Badge>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
@@ -263,6 +271,15 @@ export function SprintDetailClient({
         </div>
 
         <div className="flex flex-wrap gap-2">
+          {isAdmin && sprint.project.status !== ProjectStatus.ARCHIVED && (
+            <SprintVisibilityButton
+              sprintId={sprint.id}
+              sprintName={sprint.name}
+              sprintStatus={sprint.status}
+              taskCount={sprint.taskStats.totalTasks}
+              isHidden={Boolean(sprint.isHidden)}
+            />
+          )}
           <CopyZaloButton
             getText={() =>
               formatSprintZaloSummary({

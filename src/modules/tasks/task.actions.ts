@@ -40,6 +40,11 @@ import {
   submitTaskForReviewService,
   updateTaskStatusService,
 } from "@/modules/tasks/task-workflow.service";
+import {
+  hideTaskService,
+  unhideTaskService,
+  type TaskVisibilityResult,
+} from "@/modules/tasks/task-visibility.service";
 
 function revalidateTaskPaths(projectId: string | undefined, taskId?: string, extraTaskId?: string) {
   revalidatePath("/dashboard");
@@ -246,5 +251,29 @@ export async function deleteTaskAction(
     return { ok: true, data: deleted };
   } catch (error) {
     return toActionError(error, { action: "deleteTaskAction" });
+  }
+}
+
+export async function hideTaskAction(taskId: string): Promise<ActionResult<TaskVisibilityResult>> {
+  try {
+    const actor = await requireActiveUser();
+    const result = await hideTaskService(actor, taskId);
+    revalidateTaskPaths(result.projectId, result.taskId);
+    return { ok: true, data: result };
+  } catch (error) {
+    return toActionError(error, { action: "hideTaskAction" });
+  }
+}
+
+export async function unhideTaskAction(
+  taskId: string
+): Promise<ActionResult<TaskVisibilityResult>> {
+  try {
+    const actor = await requireActiveUser();
+    const result = await unhideTaskService(actor, taskId);
+    revalidateTaskPaths(result.projectId, result.taskId);
+    return { ok: true, data: result };
+  } catch (error) {
+    return toActionError(error, { action: "unhideTaskAction" });
   }
 }

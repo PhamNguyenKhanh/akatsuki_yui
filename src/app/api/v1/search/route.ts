@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { apiError, apiSuccess } from "@/lib/api-response";
 import { prisma } from "@/lib/prisma";
+import { VISIBLE_SPRINT_WHERE, VISIBLE_TASK_WHERE } from "@/modules/tasks/visibility";
 import { PERMISSIONS } from "@/modules/authorization/constants";
 import { hasPermission } from "@/modules/authorization/policy.service";
 import { requireActiveUser } from "@/modules/authorization/require-auth";
@@ -44,6 +45,7 @@ export async function GET(request: NextRequest) {
       hasPermission(actor, PERMISSIONS.TASK_READ)
         ? prisma.task.findMany({
             where: {
+              ...VISIBLE_TASK_WHERE,
               project: accessibleProjectWhere,
               title: { contains: q, mode: "insensitive" },
             },
@@ -62,6 +64,7 @@ export async function GET(request: NextRequest) {
       hasPermission(actor, PERMISSIONS.SPRINT_READ)
         ? prisma.sprint.findMany({
             where: {
+              ...VISIBLE_SPRINT_WHERE,
               project: accessibleProjectWhere,
               name: { contains: q, mode: "insensitive" },
             },

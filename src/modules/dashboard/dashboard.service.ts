@@ -2,6 +2,7 @@ import "server-only";
 import { ProjectStatus, SprintStatus, UserStatus } from "@prisma/client";
 import { badRequestError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
+import { VISIBLE_SPRINT_WHERE } from "@/modules/tasks/visibility";
 import { formatPgDateYmd, toBusinessCalendarYmd } from "@/lib/timezone";
 import {
   listUnifiedActivityService,
@@ -274,6 +275,7 @@ export async function getOperationalDashboardService(
       ? prisma.sprint.findMany({
           where: {
             projectId: selected.id,
+            ...VISIBLE_SPRINT_WHERE,
             status: { in: [SprintStatus.ACTIVE, SprintStatus.PLANNED, SprintStatus.COMPLETED] },
           },
           orderBy: [{ startDate: "desc" }, { createdAt: "desc" }],
@@ -285,6 +287,7 @@ export async function getOperationalDashboardService(
             startDate: true,
             endDate: true,
             tasks: {
+              where: { isHidden: false },
               select: {
                 status: true,
                 deadline: true,

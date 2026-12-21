@@ -8,6 +8,7 @@ import {
   type ProjectStatus,
 } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { VISIBLE_TASK_WHERE } from "@/modules/tasks/visibility";
 
 export interface MemberContributionUserRef {
   id: string;
@@ -96,7 +97,7 @@ export const memberContributionRepository = {
         },
       }),
       tx.task.findFirst({
-        where: { projectId },
+        where: { projectId, ...VISIBLE_TASK_WHERE },
         orderBy: { createdAt: "asc" },
         select: { createdAt: true },
       }),
@@ -128,7 +129,7 @@ export const memberContributionRepository = {
     const [tasks, taskHistoryActionsInWindow, taskReviewsInWindow, activityLogsInWindow] =
       await Promise.all([
         tx.task.findMany({
-          where: { projectId },
+          where: { projectId, ...VISIBLE_TASK_WHERE },
           select: {
             id: true,
             status: true,

@@ -91,6 +91,10 @@ function formatTaskHistorySummary(row: {
       return `Đưa Task "${title}" ra khỏi Sprint`;
     case TaskHistoryAction.SPRINT_MOVED:
       return `Chuyển Task "${title}" sang Sprint khác`;
+    case TaskHistoryAction.HIDDEN:
+      return `Ẩn Task "${title}"`;
+    case TaskHistoryAction.UNHIDDEN:
+      return `Hiện lại Task "${title}"`;
     default:
       return `Cập nhật Task "${title}" (${row.action})`;
   }

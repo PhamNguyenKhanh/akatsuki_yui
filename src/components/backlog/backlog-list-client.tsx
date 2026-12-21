@@ -4,11 +4,12 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ProjectStatus, TaskPriority, TaskStatus } from "@prisma/client";
-import { CalendarClock, Kanban, Layers, Plus, Search, SendToBack } from "lucide-react";
+import { CalendarClock, Eye, EyeOff, Kanban, Layers, Plus, Search, SendToBack } from "lucide-react";
 import { AddToSprintDialog } from "@/components/backlog/add-to-sprint-dialog";
 import { TaskPriorityBadge, TaskStatusBadge } from "@/components/shared/status-badge";
 import { SubtaskProgressBadge } from "@/components/tasks/subtask-progress-badge";
 import { TaskImportModal } from "@/components/tasks/task-import-modal";
+import { TaskVisibilityButton } from "@/components/tasks/visibility-toggle-button";
 import type { TaskAssignableMemberOption } from "@/components/tasks/task-list-client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -53,6 +54,7 @@ interface BacklogListClientProps {
   totalPages: number;
   assignableMembers: TaskAssignableMemberOption[];
   targetSprints: SprintTargetOptionDTO[];
+  isAdmin?: boolean;
   canCreateTask: boolean;
   canManageSprint: boolean;
   initialFilters: {
@@ -61,6 +63,7 @@ interface BacklogListClientProps {
     assigneeId?: string;
     unassignedOnly?: boolean;
     overdueOnly?: boolean;
+    includeHidden?: boolean;
     deadlineFrom?: string;
     deadlineTo?: string;
     sortBy: string;
@@ -77,12 +80,14 @@ export function BacklogListClient({
   totalPages,
   assignableMembers,
   targetSprints,
+  isAdmin = false,
   canCreateTask,
   canManageSprint,
   initialFilters,
 }: BacklogListClientProps) {
   const router = useRouter();
   const [searchInput, setSearchInput] = React.useState(initialFilters.search ?? "");
+  const [includeHidden, setIncludeHidden] = React.useState(Boolean(initialFilters.includeHidden));
   const [priorityFilter, setPriorityFilter] = React.useState<string>(
     initialFilters.priority ?? ALL_VALUE
   );
@@ -118,6 +123,7 @@ export function BacklogListClient({
       deadlineFrom?: string;
       deadlineTo?: string;
       sort?: string;
+      includeHidden?: boolean;
     }
   ): string {
     const params = new URLSearchParams();
@@ -128,6 +134,7 @@ export function BacklogListClient({
     const df = overrides?.deadlineFrom !== undefined ? overrides.deadlineFrom : deadlineFrom;
     const dt = overrides?.deadlineTo !== undefined ? overrides.deadlineTo : deadlineTo;
     const sortVal = overrides?.sort !== undefined ? overrides.sort : sortOption;
+    const ih = overrides?.includeHidden !== undefined ? overrides.includeHidden : includeHidden;
     const [sortBy, sortOrder] = sortVal.split(":");
 
     if (s.trim()) params.set("search", s.trim());
@@ -138,6 +145,7 @@ export function BacklogListClient({
       params.set("assigneeId", a);
     }
     if (o === "OVERDUE") params.set("overdueOnly", "true");
+    if (isAdmin && ih) params.set("includeHidden", "true");
     if (df) params.set("deadlineFrom", df);
     if (dt) params.set("deadlineTo", dt);
     if (sortBy) params.set("sortBy", sortBy);
@@ -188,6 +196,21 @@ export function BacklogListClient({
             </form>
 
             <div className="flex flex-wrap gap-2">
+              {isAdmin && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={includeHidden ? "secondary" : "outline"}
+                  onClick={() => {
+                    const next = !includeHidden;
+                    setIncludeHidden(next);
+                    router.push(buildQueryUrl(1, { includeHidden: next }));
+                  }}
+                >
+                  {includeHidden ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                  <span>{includeHidden ? "Đang hiện mục đã ẩn" : "Hiện mục đã ẩn"}</span>
+                </Button>
+              )}
               <Button asChild variant="outline" size="sm">
                 <Link href={`/projects/${projectId}/sprints`}>
                   <Layers className="h-4 w-4" />
@@ -405,6 +428,14 @@ export function BacklogListClient({
                               </Link>
                             </div>
                             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                              {task.isHidden && (
+                                <Badge
+                                  variant="outline"
+                                  className="border-slate-400 bg-slate-100 text-slate-700"
+                                >
+                                  Đã ẩn
+                                </Badge>
+                              )}
                               {task.status === TaskStatus.REVIEW && (
                                 <Badge
                                   variant="outline"
@@ -417,6 +448,15 @@ export function BacklogListClient({
                                 <span>Ước lượng: {task.estimateHours} giờ</span>
                               )}
                               <SubtaskProgressBadge stats={task.subtaskStats} />
+                              {isAdmin && !isArchived && (
+                                <TaskVisibilityButton
+                                  taskId={task.id}
+                                  taskTitle={task.title}
+                                  taskStatus={task.status}
+                                  isHidden={Boolean(task.isHidden)}
+                                  compact
+                                />
+                              )}
                             </div>
                           </div>
                         </TableCell>

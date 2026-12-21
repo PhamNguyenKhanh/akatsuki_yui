@@ -28,6 +28,7 @@ import {
   type SprintOverlapWarningDTO,
   type SprintSummaryDTO,
 } from "@/modules/sprints/sprint.repository";
+import { canActorIncludeHidden } from "@/modules/tasks/visibility";
 import {
   cancelSprintSchema,
   createSprintSchema,
@@ -52,7 +53,10 @@ export async function listProjectSprintsService(
   );
 
   await assertProjectReadAccess(actor, validProjectId);
-  return sprintRepository.findManyByProject(validProjectId, query);
+  return sprintRepository.findManyByProject(validProjectId, {
+    ...query,
+    includeHidden: canActorIncludeHidden(actor, query.includeHidden),
+  });
 }
 
 export async function getSprintDetailService(

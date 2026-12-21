@@ -127,6 +127,7 @@ export default async function ProjectBacklogPage({
         totalPages={backlogPage.totalPages}
         assignableMembers={assignableMembers}
         targetSprints={targetSprints}
+        isAdmin={isWorkspaceAdmin(actor)}
         canCreateTask={canCreateTask}
         canManageSprint={canManageSprint}
         initialFilters={{
@@ -135,6 +136,7 @@ export default async function ProjectBacklogPage({
           assigneeId: parsedFilters.assigneeId,
           unassignedOnly: parsedFilters.unassignedOnly,
           overdueOnly: parsedFilters.overdueOnly,
+          includeHidden: parsedFilters.includeHidden,
           deadlineFrom: normalizedQueryResult.success ? rawQuery.deadlineFrom : undefined,
           deadlineTo: normalizedQueryResult.success ? rawQuery.deadlineTo : undefined,
           sortBy: parsedFilters.sortBy,

@@ -41,6 +41,8 @@ const HISTORY_ACTION_LABELS: Record<TaskHistoryAction, string> = {
   [TaskHistoryAction.SPRINT_ASSIGNED]: "Đưa vào Sprint",
   [TaskHistoryAction.SPRINT_REMOVED]: "Gỡ khỏi Sprint về Backlog",
   [TaskHistoryAction.SPRINT_MOVED]: "Chuyển giữa các Sprint",
+  [TaskHistoryAction.HIDDEN]: "Ẩn Task",
+  [TaskHistoryAction.UNHIDDEN]: "Hiện lại Task",
 };
 
 interface TaskHistoryTimelineProps {

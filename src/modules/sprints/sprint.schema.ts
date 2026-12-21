@@ -102,6 +102,7 @@ export const sprintStatusSchema = z.enum([
 export const sprintListQuerySchema = z.object({
   status: sprintStatusSchema.optional(),
   search: z.string().trim().max(150).optional(),
+  includeHidden: optionalBooleanQuerySchema,
 });
 
 export const createSprintSchema = z

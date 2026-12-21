@@ -1,6 +1,7 @@
 import "server-only";
 import { TaskHistoryAction, type Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { VISIBLE_SPRINT_WHERE, VISIBLE_TASK_WHERE } from "@/modules/tasks/visibility";
 
 export interface SprintReportSourceData {
   project: {
@@ -74,7 +75,7 @@ export const sprintReportRepository = {
     }
 
     const sprints = await tx.sprint.findMany({
-      where: { projectId },
+      where: { projectId, ...VISIBLE_SPRINT_WHERE },
       orderBy: [{ startDate: "asc" }, { createdAt: "asc" }],
       select: {
         id: true,
@@ -104,7 +105,7 @@ export const sprintReportRepository = {
 
     const [tasks, sprintHistoryEvents, estimateHistoryEvents, activationLogs] = await Promise.all([
       tx.task.findMany({
-        where: { projectId },
+        where: { projectId, ...VISIBLE_TASK_WHERE },
         select: {
           id: true,
           title: true,

@@ -18,6 +18,11 @@ import type {
   UpdateSprintInput,
 } from "@/modules/sprints/sprint.schema";
 import {
+  hideSprintService,
+  unhideSprintService,
+  type SprintVisibilityResult,
+} from "@/modules/sprints/sprint-visibility.service";
+import {
   activateSprintService,
   cancelSprintService,
   createSprintService,
@@ -181,5 +186,31 @@ export async function deleteSprintAction(
     return { ok: true, data: deleted };
   } catch (error) {
     return toActionError(error, { action: "deleteSprintAction" });
+  }
+}
+
+export async function hideSprintAction(
+  sprintId: string
+): Promise<ActionResult<SprintVisibilityResult>> {
+  try {
+    const actor = await requireActiveUser();
+    const result = await hideSprintService(actor, sprintId);
+    revalidateSprintPaths(result.projectId, result.sprintId);
+    return { ok: true, data: result };
+  } catch (error) {
+    return toActionError(error, { action: "hideSprintAction" });
+  }
+}
+
+export async function unhideSprintAction(
+  sprintId: string
+): Promise<ActionResult<SprintVisibilityResult>> {
+  try {
+    const actor = await requireActiveUser();
+    const result = await unhideSprintService(actor, sprintId);
+    revalidateSprintPaths(result.projectId, result.sprintId);
+    return { ok: true, data: result };
+  } catch (error) {
+    return toActionError(error, { action: "unhideSprintAction" });
   }
 }

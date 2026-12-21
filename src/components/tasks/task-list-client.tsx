@@ -4,10 +4,11 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ProjectStatus, TaskPriority, TaskStatus } from "@prisma/client";
-import { AlertTriangle, Plus, RotateCcw, Search } from "lucide-react";
+import { AlertTriangle, Eye, EyeOff, Plus, RotateCcw, Search } from "lucide-react";
 import { TaskPriorityBadge, TaskStatusBadge } from "@/components/shared/status-badge";
 import { SubtaskProgressBadge } from "@/components/tasks/subtask-progress-badge";
 import { TaskImportModal } from "@/components/tasks/task-import-modal";
+import { TaskVisibilityButton } from "@/components/tasks/visibility-toggle-button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -59,6 +60,7 @@ interface TaskListClientProps {
   totalItems: number;
   page: number;
   totalPages: number;
+  isAdmin?: boolean;
   canCreateTask: boolean;
   canManageSprint?: boolean;
   targetSprints?: SprintTargetOptionDTO[];
@@ -70,6 +72,7 @@ interface TaskListClientProps {
     assigneeId?: string;
     unassignedOnly?: boolean;
     overdueOnly?: boolean;
+    includeHidden?: boolean;
     sortBy: string;
     sortOrder: "asc" | "desc";
   };
@@ -83,6 +86,7 @@ export function TaskListClient({
   totalItems,
   page,
   totalPages,
+  isAdmin = false,
   canCreateTask,
   canManageSprint = false,
   targetSprints = [],
@@ -91,6 +95,7 @@ export function TaskListClient({
 }: TaskListClientProps) {
   const router = useRouter();
   const [search, setSearch] = React.useState(initialFilters.search ?? "");
+  const [includeHidden, setIncludeHidden] = React.useState(Boolean(initialFilters.includeHidden));
   const [statusFilter, setStatusFilter] = React.useState<string>(
     initialFilters.status ?? ALL_VALUE
   );
@@ -118,6 +123,7 @@ export function TaskListClient({
       assignee: string;
       overdue: string;
       sort: string;
+      includeHidden: boolean;
     }>
   ) {
     const params = new URLSearchParams();
@@ -127,6 +133,7 @@ export function TaskListClient({
     const as = overrides?.assignee ?? assigneeFilter;
     const ov = overrides?.overdue ?? overdueFilter;
     const sr = overrides?.sort ?? sortOption;
+    const ih = overrides?.includeHidden ?? includeHidden;
 
     if (s) params.set("search", s);
     if (st !== ALL_VALUE) params.set("status", st);
@@ -138,6 +145,9 @@ export function TaskListClient({
     }
     if (ov === "OVERDUE") {
       params.set("overdueOnly", "true");
+    }
+    if (isAdmin && ih) {
+      params.set("includeHidden", "true");
     }
 
     const [sortBy, sortOrder] = sr.split(":");
@@ -191,6 +201,21 @@ export function TaskListClient({
             </CardDescription>
           </div>
           <div className="flex flex-wrap gap-2">
+            {isAdmin && (
+              <Button
+                type="button"
+                size="sm"
+                variant={includeHidden ? "secondary" : "outline"}
+                onClick={() => {
+                  const next = !includeHidden;
+                  setIncludeHidden(next);
+                  router.push(buildQueryUrl(1, { includeHidden: next }));
+                }}
+              >
+                {includeHidden ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                <span>{includeHidden ? "Đang hiện mục đã ẩn" : "Hiện mục đã ẩn"}</span>
+              </Button>
+            )}
             <Button asChild size="sm" variant="outline">
               <Link href={`/projects/${projectId}/backlog`}>Product Backlog</Link>
             </Button>
@@ -401,6 +426,14 @@ export function TaskListClient({
                       <TableCell>
                         <div className="flex flex-wrap items-center gap-1.5">
                           <TaskStatusBadge status={task.status} />
+                          {(task.isHidden || task.sprint?.isHidden) && (
+                            <Badge
+                              variant="outline"
+                              className="border-slate-400 bg-slate-100 text-slate-700"
+                            >
+                              {task.isHidden ? "Đã ẩn" : "Ẩn theo Sprint"}
+                            </Badge>
+                          )}
                           {task.isOverdue && (
                             <Badge
                               variant="outline"
@@ -408,6 +441,15 @@ export function TaskListClient({
                             >
                               Quá hạn
                             </Badge>
+                          )}
+                          {isAdmin && !isArchived && (
+                            <TaskVisibilityButton
+                              taskId={task.id}
+                              taskTitle={task.title}
+                              taskStatus={task.status}
+                              isHidden={Boolean(task.isHidden)}
+                              compact
+                            />
                           )}
                         </div>
                       </TableCell>

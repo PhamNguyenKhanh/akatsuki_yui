@@ -127,6 +127,7 @@ export default async function ProjectTasksPage({ params, searchParams }: Project
         totalItems={tasksPage.totalItems}
         page={tasksPage.page}
         totalPages={tasksPage.totalPages}
+        isAdmin={isWorkspaceAdmin(actor)}
         canCreateTask={canCreateTask}
         canManageSprint={canManageSprint}
         targetSprints={targetSprints}
@@ -138,6 +139,7 @@ export default async function ProjectTasksPage({ params, searchParams }: Project
           assigneeId: parsedFilters.assigneeId,
           unassignedOnly: parsedFilters.unassignedOnly,
           overdueOnly: parsedFilters.overdueOnly,
+          includeHidden: parsedFilters.includeHidden,
           sortBy: parsedFilters.sortBy,
           sortOrder: parsedFilters.sortOrder,
         }}

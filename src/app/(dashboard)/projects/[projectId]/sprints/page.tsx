@@ -79,10 +79,12 @@ export default async function ProjectSprintsPage({
         projectId={project.id}
         projectStatus={project.status}
         sprints={sprints}
+        isAdmin={isWorkspaceAdmin(actor)}
         canManageSprint={canManageSprint}
         initialFilters={{
           search: parsedFilters.search,
           status: parsedFilters.status,
+          includeHidden: parsedFilters.includeHidden,
         }}
       />
     </div>

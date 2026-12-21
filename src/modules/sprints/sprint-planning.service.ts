@@ -27,6 +27,7 @@ import {
   type TaskSummaryDTO,
 } from "@/modules/tasks/task.repository";
 import { taskListQuerySchema } from "@/modules/tasks/task.schema";
+import { canActorIncludeHidden } from "@/modules/tasks/visibility";
 import type { AuthContext } from "@/types/auth";
 
 export async function listBacklogTasksService(
@@ -55,7 +56,10 @@ export async function listBacklogTasksService(
   );
 
   await assertProjectReadAccess(actor, validProjectId);
-  return taskRepository.findManyByProjectPaginated(validProjectId, query);
+  return taskRepository.findManyByProjectPaginated(validProjectId, {
+    ...query,
+    includeHidden: canActorIncludeHidden(actor, query.includeHidden),
+  });
 }
 
 /**

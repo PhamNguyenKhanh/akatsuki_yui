@@ -8,6 +8,7 @@ import {
   type ProjectStatus,
 } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { VISIBLE_SPRINT_WHERE, VISIBLE_TASK_WHERE } from "@/modules/tasks/visibility";
 import type { AnalyticsGranularity } from "@/modules/reports/report.schema";
 
 export interface ProjectAnalyticsHeaderRecord {
@@ -121,7 +122,7 @@ export const projectAnalyticsRepository = {
         },
       }),
       tx.task.findFirst({
-        where: { projectId },
+        where: { projectId, ...VISIBLE_TASK_WHERE },
         orderBy: { createdAt: "asc" },
         select: { createdAt: true },
       }),
@@ -175,18 +176,19 @@ export const projectAnalyticsRepository = {
     ] = await Promise.all([
       tx.task.groupBy({
         by: ["status"],
-        where: { projectId },
+        where: { projectId, ...VISIBLE_TASK_WHERE },
         _count: { _all: true },
       }),
       tx.task.groupBy({
         by: ["priority", "status"],
-        where: { projectId },
+        where: { projectId, ...VISIBLE_TASK_WHERE },
         _count: { _all: true },
         _sum: { estimateHours: true },
       }),
       tx.task.findMany({
         where: {
           projectId,
+          ...VISIBLE_TASK_WHERE,
           status: { not: TaskStatus.DONE },
           deadline: { lt: referenceNow },
         },
@@ -291,10 +293,12 @@ export const projectAnalyticsRepository = {
         FROM "Task" t
         LEFT JOIN "Sprint" s ON s."id" = t."sprintId"
         WHERE t."projectId" = ${projectId}::uuid
+          AND t."isHidden" = false
+          AND (s."id" IS NULL OR s."isHidden" = false)
         GROUP BY t."sprintId", s."name", s."status", t."status"
       `,
       tx.sprint.findMany({
-        where: { projectId, status: SprintStatus.ACTIVE },
+        where: { projectId, ...VISIBLE_SPRINT_WHERE, status: SprintStatus.ACTIVE },
         orderBy: [{ startDate: "asc" }, { createdAt: "asc" }],
         select: {
           id: true,
@@ -302,6 +306,7 @@ export const projectAnalyticsRepository = {
           startDate: true,
           endDate: true,
           tasks: {
+            where: { isHidden: false },
             select: { status: true },
           },
         },

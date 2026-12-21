@@ -95,9 +95,9 @@ export async function getKanbanBoardService(
     effectiveSprintId = query.sprintId;
     const sprint = await prisma.sprint.findUnique({
       where: { id: query.sprintId },
-      select: { id: true, projectId: true, name: true, status: true },
+      select: { id: true, projectId: true, name: true, status: true, isHidden: true },
     });
-    if (!sprint) {
+    if (!sprint || sprint.isHidden) {
       throw new AppError({
         statusCode: 404,
         code: "SPRINT_NOT_FOUND",
