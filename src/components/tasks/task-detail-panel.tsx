@@ -11,10 +11,12 @@ import {
   Pencil,
   Play,
   Send,
+  Sparkles,
   Trash2,
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { formatTaskAiPrompt } from "@/lib/ai-task-prompt";
 import { sanitizeExternalHttpUrl } from "@/lib/safe-url";
 import { formatTaskZaloSummary } from "@/lib/zalo-summary";
 import { TaskKudosButton } from "@/components/gamification/task-kudos-button";
@@ -228,9 +230,7 @@ export function TaskDetailPanel({
         <Alert variant="warning">
           <AlertTriangle className="h-4 w-4" />
           <AlertTitle>Project đã ở trạng thái ARCHIVED</AlertTitle>
-          <AlertDescription>
-            Toàn bộ thông tin Task chỉ được phép xem (read-only).
-          </AlertDescription>
+          <AlertDescription>Toàn bộ thông tin Task chỉ được phép xem (read-only).</AlertDescription>
         </Alert>
       )}
 
@@ -249,8 +249,8 @@ export function TaskDetailPanel({
         <Alert>
           <AlertTitle>Chế độ chỉ xem dành cho Giảng viên (Instructor)</AlertTitle>
           <AlertDescription>
-            Instructor có thể theo dõi chi tiết và nhật
-            ký thay đổi của Task nhưng không thực hiện thao tác chỉnh sửa hay review.
+            Instructor có thể theo dõi chi tiết và nhật ký thay đổi của Task nhưng không thực hiện
+            thao tác chỉnh sửa hay review.
           </AlertDescription>
         </Alert>
       )}
@@ -332,9 +332,7 @@ export function TaskDetailPanel({
                 taskId={task.id}
                 taskTitle={`${task.code} — ${task.title}`}
                 recipients={kudosContext.recipients}
-                defaultRecipientId={
-                  task.assignees.find((a) => a.userId !== currentUserId)?.userId
-                }
+                defaultRecipientId={task.assignees.find((a) => a.userId !== currentUserId)?.userId}
                 sentTodayCount={kudosContext.sentTodayCount}
                 dailyLimit={kudosContext.dailyLimit}
               />
@@ -361,6 +359,61 @@ export function TaskDetailPanel({
                 })
               }
               successMessage={`Đã copy tóm tắt ${task.code} chuẩn Zalo.`}
+            />
+            <CopyZaloButton
+              label="Copy cho AI"
+              title="Sao chép đầy đủ ngữ cảnh Task chuẩn Markdown để gửi cho AI / Agent"
+              icon={<Sparkles className="h-4 w-4" />}
+              getText={() =>
+                formatTaskAiPrompt({
+                  code: task.code,
+                  title: task.title,
+                  projectName: task.project.name,
+                  sprintName: task.sprint?.name ?? null,
+                  status: task.status,
+                  priority: task.priority,
+                  startDateText: task.startDate ? formatDateVi(task.startDate) : null,
+                  deadlineText: formatDateVi(task.deadline),
+                  isOverdue: task.isOverdue,
+                  estimateHours: task.estimateHours,
+                  assigneeNames: task.assignees.map((a) => a.user.fullName),
+                  description: task.description,
+                  subtasks: initialSubtasks.map((item) => ({
+                    title: item.title,
+                    isCompleted: item.isCompleted,
+                  })),
+                  dependencies: task.dependencies.map((dep) => ({
+                    code: dep.dependsOnTask.code,
+                    title: dep.dependsOnTask.title,
+                    status: dep.dependsOnTask.status,
+                  })),
+                  dependents: task.dependents.map((dep) => ({
+                    code: dep.task.code,
+                    title: dep.task.title,
+                    status: dep.task.status,
+                  })),
+                  referenceLinks: task.referenceLinks,
+                  progressNotes: task.progressNotes,
+                  latestReview: task.reviews[0]
+                    ? {
+                        decision: task.reviews[0].decision,
+                        reason: task.reviews[0].reason,
+                        reviewerName: task.reviews[0].reviewer.fullName,
+                        reviewedAtText: formatDateTimeVi(task.reviews[0].reviewedAt),
+                      }
+                    : null,
+                  comments: initialComments.map((comment) => ({
+                    authorName: comment.author.fullName,
+                    content: comment.content,
+                    createdAtText: formatDateTimeVi(comment.createdAt),
+                  })),
+                  taskUrl:
+                    typeof window !== "undefined"
+                      ? `${window.location.origin}/projects/${task.projectId}/tasks/${task.id}`
+                      : undefined,
+                })
+              }
+              successMessage={`Đã sao chép ngữ cảnh ${task.code} cho AI.`}
             />
             {canStartWork && (
               <Button type="button" size="sm" disabled={statusBusy} onClick={handleStartWork}>
@@ -605,9 +658,7 @@ export function TaskDetailPanel({
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              Xóa vĩnh viễn Task {task.code}?
-            </AlertDialogTitle>
+            <AlertDialogTitle>Xóa vĩnh viễn Task {task.code}?</AlertDialogTitle>
             <AlertDialogDescription>
               Bạn sắp xóa Task <strong>{task.title}</strong>. Toàn bộ bình luận, checklist đầu việc,
               phân công, lịch sử và liên kết phụ thuộc gắn với Task này sẽ bị xóa vĩnh viễn.

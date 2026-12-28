@@ -13,6 +13,7 @@ interface CopyZaloButtonProps {
   variant?: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link";
   title?: string;
   className?: string;
+  icon?: React.ReactNode;
 }
 
 export function CopyZaloButton({
@@ -23,6 +24,7 @@ export function CopyZaloButton({
   variant = "outline",
   title = "Sao chép tóm tắt chuẩn Zalo",
   className,
+  icon,
 }: CopyZaloButtonProps) {
   const [copied, setCopied] = React.useState(false);
 
@@ -52,7 +54,11 @@ export function CopyZaloButton({
       title={title}
       className={className}
     >
-      {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+      {copied ? (
+        <Check className="h-4 w-4 text-emerald-600" />
+      ) : (
+        (icon ?? <Copy className="h-4 w-4" />)
+      )}
       {label ? <span>{copied ? "Đã copy" : label}</span> : null}
     </Button>
   );
