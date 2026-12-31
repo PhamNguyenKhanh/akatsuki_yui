@@ -8,17 +8,19 @@ import {
   DEFAULT_THEME_COLOR,
   DEFAULT_THEME_MODE,
   normalizeThemeColor,
+  normalizeThemeDisabled,
   normalizeThemeMode,
   THEME_COLOR_OPTIONS,
   THEME_COLOR_STORAGE_KEY,
   THEME_COLORS,
+  THEME_DISABLED_STORAGE_KEY,
   THEME_MODE_STORAGE_KEY,
   THEME_MODES,
 } from "@/lib/theme";
 
-describe("Theme System — Light/Dark Modes & 5 Color Palettes", () => {
-  it("exposes all 2 modes and 5 color options (green, blue, purple, pink, gray)", () => {
-    expect(THEME_MODES).toEqual(["light", "dark"]);
+describe("Theme System — Light/Dark/System Modes, Disable Toggle & 5 Color Palettes", () => {
+  it("exposes all 3 modes and 5 color options (green, blue, purple, pink, gray)", () => {
+    expect(THEME_MODES).toEqual(["light", "dark", "system"]);
     expect(THEME_COLORS).toEqual(["gray", "green", "blue", "purple", "pink"]);
     expect(THEME_COLOR_OPTIONS.map((opt) => opt.id)).toEqual([
       "green",
@@ -151,5 +153,59 @@ describe("Theme System — Light/Dark Modes & 5 Color Palettes", () => {
 
     applyThemeToDocument("light", "gray", fakeDoc);
     expect(metaContent).toBe("light");
+
+    applyThemeToDocument("system", "blue", fakeDoc, { prefersDark: true });
+    expect(fakeDoc.documentElement.dataset.mode).toBe("dark");
+    expect(metaContent).toBe("dark");
+
+    applyThemeToDocument("dark", "pink", fakeDoc, { disabled: true });
+    expect(fakeDoc.documentElement.dataset.mode).toBeUndefined();
+    expect(fakeDoc.documentElement.dataset.theme).toBeUndefined();
+    expect(classSet.has("dark")).toBe(false);
+    expect(fakeDoc.documentElement.style.colorScheme).toBe("");
+    expect(metaContent).toBe("normal");
+    expect(normalizeThemeDisabled("1")).toBe(true);
+    expect(normalizeThemeDisabled("0")).toBe(false);
+  });
+
+  it("boot script clears theme attributes when theme is disabled in localStorage", () => {
+    const storage = new Map<string, string>([[THEME_DISABLED_STORAGE_KEY, "1"]]);
+    const classSet = new Set<string>(["dark"]);
+    let metaContent = "dark";
+    const fakeDoc = {
+      documentElement: {
+        dataset: { mode: "dark", theme: "pink" } as Record<string, string>,
+        classList: {
+          toggle(name: string, force?: boolean) {
+            if (force) classSet.add(name);
+            else classSet.delete(name);
+          },
+        },
+        style: { colorScheme: "dark" } as Record<string, string>,
+      },
+      querySelector(selector: string) {
+        if (selector === 'meta[name="color-scheme"]') {
+          return {
+            setAttribute(attr: string, value: string) {
+              if (attr === "content") metaContent = value;
+            },
+          };
+        }
+        return null;
+      },
+    };
+
+    vm.runInNewContext(buildThemeInitScript(), {
+      document: fakeDoc,
+      localStorage: {
+        getItem: (key: string) => storage.get(key) ?? null,
+      },
+    });
+
+    expect(fakeDoc.documentElement.dataset.mode).toBeUndefined();
+    expect(fakeDoc.documentElement.dataset.theme).toBeUndefined();
+    expect(classSet.has("dark")).toBe(false);
+    expect(fakeDoc.documentElement.style.colorScheme).toBe("");
+    expect(metaContent).toBe("normal");
   });
 });
