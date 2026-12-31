@@ -75,7 +75,7 @@ export function KanbanTaskCard({
         {card.sprint ? (
           <Badge
             variant="outline"
-            className="max-w-[130px] truncate border-indigo-200 bg-indigo-50 text-[11px] text-indigo-800"
+            className="max-w-[130px] truncate border-indigo-200 bg-indigo-50 text-[11px] text-indigo-800 dark:border-indigo-800/70 dark:bg-indigo-950/55 dark:text-indigo-300"
             title={card.sprint.name}
           >
             {card.sprint.name}
@@ -83,7 +83,7 @@ export function KanbanTaskCard({
         ) : (
           <Badge
             variant="outline"
-            className="border-slate-200 bg-slate-50 text-[11px] text-slate-600"
+            className="border-slate-200 bg-slate-50 text-[11px] text-slate-600 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300"
           >
             Backlog
           </Badge>
@@ -92,7 +92,7 @@ export function KanbanTaskCard({
 
       <Link
         href={`/projects/${projectId}/tasks/${card.id}`}
-        className="block text-sm font-medium leading-snug text-slate-900 hover:text-primary hover:underline"
+        className="block text-sm font-medium leading-snug text-foreground hover:text-primary hover:underline"
       >
         {card.title}
       </Link>
@@ -101,7 +101,7 @@ export function KanbanTaskCard({
         <span
           className={cn(
             "inline-flex items-center gap-1",
-            card.isOverdue ? "font-semibold text-red-700" : ""
+            card.isOverdue ? "font-semibold text-red-700 dark:text-red-400" : ""
           )}
         >
           <Calendar className="h-3.5 w-3.5" />
@@ -129,7 +129,7 @@ export function KanbanTaskCard({
             <Badge
               variant="outline"
               title={tooltip}
-              className="inline-flex items-center gap-1 border-amber-300 bg-amber-50 text-[11px] text-amber-800"
+              className="inline-flex items-center gap-1 border-amber-300 bg-amber-50 text-[11px] text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/55 dark:text-amber-300"
             >
               <Link2 className="h-3 w-3 shrink-0" />
               <span>{label}</span>

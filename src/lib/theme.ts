@@ -54,6 +54,14 @@ export function applyThemeToDocument(
   root.dataset.theme = color;
   root.classList.toggle("dark", mode === "dark");
   root.style.colorScheme = mode;
+
+  const meta =
+    typeof targetDoc.querySelector === "function"
+      ? targetDoc.querySelector('meta[name="color-scheme"]')
+      : null;
+  if (meta) {
+    meta.setAttribute("content", mode);
+  }
 }
 
 /**
@@ -61,5 +69,5 @@ export function applyThemeToDocument(
  * apply before first paint without causing FOUC or React hydration mismatch.
  */
 export function buildThemeInitScript(): string {
-  return `(function(){try{var m=localStorage.getItem(${JSON.stringify(THEME_MODE_STORAGE_KEY)});var c=localStorage.getItem(${JSON.stringify(THEME_COLOR_STORAGE_KEY)});var mode=(m==="dark"||m==="light")?m:${JSON.stringify(DEFAULT_THEME_MODE)};var colors=${JSON.stringify(THEME_COLORS)};var color=colors.indexOf(c)!==-1?c:${JSON.stringify(DEFAULT_THEME_COLOR)};var r=document.documentElement;r.dataset.mode=mode;r.dataset.theme=color;r.classList.toggle("dark",mode==="dark");r.style.colorScheme=mode;}catch(_e){}})();`;
+  return `(function(){try{var m=localStorage.getItem(${JSON.stringify(THEME_MODE_STORAGE_KEY)});var c=localStorage.getItem(${JSON.stringify(THEME_COLOR_STORAGE_KEY)});var mode=(m==="dark"||m==="light")?m:${JSON.stringify(DEFAULT_THEME_MODE)};var colors=${JSON.stringify(THEME_COLORS)};var color=colors.indexOf(c)!==-1?c:${JSON.stringify(DEFAULT_THEME_COLOR)};var r=document.documentElement;r.dataset.mode=mode;r.dataset.theme=color;r.classList.toggle("dark",mode==="dark");r.style.colorScheme=mode;var meta=document.querySelector&&document.querySelector('meta[name="color-scheme"]');if(meta){meta.setAttribute("content",mode);}}catch(_e){}})();`;
 }

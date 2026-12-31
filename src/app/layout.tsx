@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { Toaster } from "sonner";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { NONCE_REQUEST_HEADER } from "@/lib/security-headers";
 import { buildThemeInitScript } from "@/lib/theme";
@@ -25,13 +24,19 @@ export default async function RootLayout({
   const nonce = (await headers()).get(NONCE_REQUEST_HEADER) ?? undefined;
 
   return (
-    <html lang="vi" data-mode="light" data-theme="gray" suppressHydrationWarning>
+    <html
+      lang="vi"
+      data-mode="light"
+      data-theme="gray"
+      style={{ colorScheme: "light" }}
+      suppressHydrationWarning
+    >
       <head>
+        <meta name="color-scheme" content="light" />
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: buildThemeInitScript() }} />
       </head>
       <body className="min-h-screen bg-background text-foreground antialiased">
         <ThemeProvider>{children}</ThemeProvider>
-        <Toaster richColors position="top-right" />
       </body>
     </html>
   );

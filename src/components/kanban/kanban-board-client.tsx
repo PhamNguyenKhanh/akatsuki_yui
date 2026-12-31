@@ -35,14 +35,30 @@ const KANBAN_COLUMNS: Array<{
   title: string;
   headerClass: string;
 }> = [
-  { status: TaskStatus.TODO, title: "To Do", headerClass: "border-slate-300 bg-slate-100/80" },
+  {
+    status: TaskStatus.TODO,
+    title: "To Do",
+    headerClass:
+      "border-slate-300 bg-slate-100/80 text-slate-900 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-100",
+  },
   {
     status: TaskStatus.IN_PROGRESS,
     title: "In Progress",
-    headerClass: "border-sky-300 bg-sky-50/80",
+    headerClass:
+      "border-sky-300 bg-sky-50/80 text-sky-950 dark:border-sky-700/70 dark:bg-sky-950/55 dark:text-sky-200",
   },
-  { status: TaskStatus.REVIEW, title: "Review", headerClass: "border-amber-300 bg-amber-50/80" },
-  { status: TaskStatus.DONE, title: "Done", headerClass: "border-emerald-300 bg-emerald-50/80" },
+  {
+    status: TaskStatus.REVIEW,
+    title: "Review",
+    headerClass:
+      "border-amber-300 bg-amber-50/80 text-amber-950 dark:border-amber-700/70 dark:bg-amber-950/55 dark:text-amber-200",
+  },
+  {
+    status: TaskStatus.DONE,
+    title: "Done",
+    headerClass:
+      "border-emerald-300 bg-emerald-50/80 text-emerald-950 dark:border-emerald-700/70 dark:bg-emerald-950/55 dark:text-emerald-200",
+  },
 ];
 
 const MY_TASKS_STORAGE_KEY = "akatsuki:kanban:my-tasks";
@@ -481,7 +497,7 @@ export function KanbanBoardClient({
       )}
 
       {board.truncated && (
-        <Alert className="border-amber-200 bg-amber-50 text-amber-900">
+        <Alert variant="warning">
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Hiển thị giới hạn 250 Task trên Kanban Board</AlertTitle>
           <AlertDescription>
@@ -525,10 +541,10 @@ export function KanbanBoardClient({
               className={cn(
                 "flex min-h-[420px] flex-col rounded-xl border border-border bg-muted/20 p-3 transition",
                 isHovering && isValidTarget
-                  ? "border-emerald-500 bg-emerald-50/40 ring-2 ring-emerald-300"
+                  ? "border-emerald-500 bg-emerald-50/40 ring-2 ring-emerald-300 dark:border-emerald-500/80 dark:bg-emerald-950/35 dark:ring-emerald-700/60"
                   : "",
                 isHovering && draggingCard && !isValidTarget && draggingCard.status !== col.status
-                  ? "border-red-300 bg-red-50/30"
+                  ? "border-red-300 bg-red-50/30 dark:border-red-700/70 dark:bg-red-950/30"
                   : ""
               )}
             >
@@ -538,7 +554,7 @@ export function KanbanBoardClient({
                   col.headerClass
                 )}
               >
-                <span className="text-sm font-semibold text-slate-900">{col.title}</span>
+                <span className="text-sm font-semibold">{col.title}</span>
                 <Badge variant="secondary" className="font-mono text-xs">
                   {cards.length}
                 </Badge>

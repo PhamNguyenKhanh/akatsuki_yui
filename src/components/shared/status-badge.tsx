@@ -75,19 +75,23 @@ export function ProjectMemberRoleBadge({ role }: { role: ProjectMemberRole }) {
 const TASK_STATUS_BADGE_MAP: Record<TaskStatus, { label: string; className: string }> = {
   [TaskStatus.TODO]: {
     label: "To Do",
-    className: "border-slate-300 bg-slate-100 text-slate-700",
+    className:
+      "border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200",
   },
   [TaskStatus.IN_PROGRESS]: {
     label: "In Progress",
-    className: "border-sky-300 bg-sky-50 text-sky-800",
+    className:
+      "border-sky-300 bg-sky-50 text-sky-800 dark:border-sky-800/70 dark:bg-sky-950/55 dark:text-sky-300",
   },
   [TaskStatus.REVIEW]: {
     label: "Review",
-    className: "border-amber-300 bg-amber-50 text-amber-800",
+    className:
+      "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/55 dark:text-amber-300",
   },
   [TaskStatus.DONE]: {
     label: "Done",
-    className: "border-emerald-300 bg-emerald-50 text-emerald-800",
+    className:
+      "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/55 dark:text-emerald-300",
   },
 };
 
@@ -103,19 +107,23 @@ export function TaskStatusBadge({ status }: { status: TaskStatus }) {
 const TASK_PRIORITY_BADGE_MAP: Record<TaskPriority, { label: string; className: string }> = {
   [TaskPriority.LOW]: {
     label: "Low",
-    className: "border-slate-200 bg-slate-50 text-slate-600",
+    className:
+      "border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300",
   },
   [TaskPriority.MEDIUM]: {
     label: "Medium",
-    className: "border-blue-200 bg-blue-50 text-blue-700",
+    className:
+      "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800/70 dark:bg-blue-950/55 dark:text-blue-300",
   },
   [TaskPriority.HIGH]: {
     label: "High",
-    className: "border-orange-300 bg-orange-50 text-orange-800",
+    className:
+      "border-orange-300 bg-orange-50 text-orange-800 dark:border-orange-800/70 dark:bg-orange-950/55 dark:text-orange-300",
   },
   [TaskPriority.CRITICAL]: {
     label: "Critical",
-    className: "border-red-300 bg-red-50 text-red-800",
+    className:
+      "border-red-300 bg-red-50 text-red-800 dark:border-red-800/70 dark:bg-red-950/55 dark:text-red-300",
   },
 };
 
@@ -131,19 +139,23 @@ export function TaskPriorityBadge({ priority }: { priority: TaskPriority }) {
 const SPRINT_STATUS_BADGE_MAP: Record<SprintStatus, { label: string; className: string }> = {
   [SprintStatus.PLANNED]: {
     label: "Lên kế hoạch (Planned)",
-    className: "border-slate-300 bg-slate-100 text-slate-700",
+    className:
+      "border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200",
   },
   [SprintStatus.ACTIVE]: {
     label: "Đang chạy (Active)",
-    className: "border-emerald-300 bg-emerald-50 text-emerald-800",
+    className:
+      "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/55 dark:text-emerald-300",
   },
   [SprintStatus.COMPLETED]: {
     label: "Đã hoàn thành",
-    className: "border-sky-300 bg-sky-50 text-sky-800",
+    className:
+      "border-sky-300 bg-sky-50 text-sky-800 dark:border-sky-800/70 dark:bg-sky-950/55 dark:text-sky-300",
   },
   [SprintStatus.CANCELLED]: {
     label: "Đã hủy",
-    className: "border-zinc-300 bg-zinc-100 text-zinc-600",
+    className:
+      "border-zinc-300 bg-zinc-100 text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-300",
   },
 };
 

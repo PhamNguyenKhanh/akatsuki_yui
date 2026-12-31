@@ -114,5 +114,42 @@ describe("Theme System — Light/Dark Modes & 5 Color Palettes", () => {
     expect(css).toContain(':root[data-mode="dark"][data-theme="blue"]');
     expect(css).toContain(':root[data-mode="dark"][data-theme="purple"]');
     expect(css).toContain(':root[data-mode="dark"][data-theme="pink"]');
+    expect(css).toContain("color-scheme: light;");
+    expect(css).toContain("color-scheme: dark;");
+    expect(css).toContain('@layer utilities');
+    expect(css).toContain(':not([class*="dark:bg-"])');
+  });
+
+  it("updates meta color-scheme tag when present in document", () => {
+    const classSet = new Set<string>();
+    let metaContent = "light";
+    const fakeDoc = {
+      documentElement: {
+        dataset: {} as Record<string, string>,
+        classList: {
+          toggle(name: string, force?: boolean) {
+            if (force) classSet.add(name);
+            else classSet.delete(name);
+          },
+        },
+        style: {} as Record<string, string>,
+      },
+      querySelector(selector: string) {
+        if (selector === 'meta[name="color-scheme"]') {
+          return {
+            setAttribute(attr: string, value: string) {
+              if (attr === "content") metaContent = value;
+            },
+          };
+        }
+        return null;
+      },
+    } as unknown as Document;
+
+    applyThemeToDocument("dark", "pink", fakeDoc);
+    expect(metaContent).toBe("dark");
+
+    applyThemeToDocument("light", "gray", fakeDoc);
+    expect(metaContent).toBe("light");
   });
 });
