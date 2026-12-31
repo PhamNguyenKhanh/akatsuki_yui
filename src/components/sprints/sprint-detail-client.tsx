@@ -30,6 +30,7 @@ import { formatSprintZaloSummary } from "@/lib/zalo-summary";
 import { AssignBacklogDialog } from "@/components/sprints/assign-backlog-dialog";
 import { SprintBurndownChart } from "@/components/sprints/sprint-burndown-chart";
 import { SprintCompleteModal } from "@/components/sprints/sprint-complete-modal";
+import { DependencyGraphView } from "@/components/tasks/dependency-graph-view";
 import { SubtaskProgressBadge } from "@/components/tasks/subtask-progress-badge";
 import { SprintVisibilityButton } from "@/components/tasks/visibility-toggle-button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -74,6 +75,7 @@ import {
 } from "@/modules/sprints/sprint.actions";
 import type { SprintDetailDTO, SprintTargetOptionDTO } from "@/modules/sprints/sprint.repository";
 import { formatSprintDateYmd } from "@/modules/sprints/sprint.schema";
+import type { DependencyGraphDTO } from "@/modules/tasks/dependency-graph.engine";
 import type { TaskSummaryDTO } from "@/modules/tasks/task.repository";
 
 function formatDateVi(value: Date | string): string {
@@ -105,6 +107,7 @@ interface SprintDetailClientProps {
   sprint: SprintDetailDTO;
   analytics: SprintAnalyticsDTO;
   sprintWrapped?: SprintWrappedDTO | null;
+  dependencyGraph?: DependencyGraphDTO | null;
   targetSprints: SprintTargetOptionDTO[];
   backlogCandidates: TaskSummaryDTO[];
   isAdmin?: boolean;
@@ -116,6 +119,7 @@ export function SprintDetailClient({
   sprint,
   analytics,
   sprintWrapped = null,
+  dependencyGraph = null,
   targetSprints,
   backlogCandidates,
   isAdmin = false,
@@ -450,6 +454,16 @@ export function SprintDetailClient({
         (sprint.status === SprintStatus.ACTIVE || sprint.status === SprintStatus.COMPLETED) && (
           <SprintWrappedCard wrapped={sprintWrapped} />
         )}
+
+      {dependencyGraph && (
+        <DependencyGraphView
+          projectId={sprint.projectId}
+          graph={dependencyGraph}
+          title={`Sơ đồ Phụ thuộc Sprint (${dependencyGraph.summary.totalEdges} liên kết)`}
+          description="Hiển thị các phụ thuộc nội bộ giữa các Task trong Sprint này cùng Đường găng và Nút thắt cổ chai."
+          compact
+        />
+      )}
 
       <Card>
         <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">

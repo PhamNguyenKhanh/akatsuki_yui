@@ -14,6 +14,7 @@ import {
   FileDown,
   FileText,
   FolderKanban,
+  GitBranch,
   History,
   Kanban,
   Layers,
@@ -50,7 +51,16 @@ export interface SidebarActiveProject {
 }
 
 export interface SidebarSubNavItem {
-  key: "tasks" | "sprints" | "kanban" | "backlog" | "schedule" | "meetings" | "minutes" | "standup";
+  key:
+    | "tasks"
+    | "sprints"
+    | "kanban"
+    | "backlog"
+    | "dependencies"
+    | "schedule"
+    | "meetings"
+    | "minutes"
+    | "standup";
   label: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -180,6 +190,13 @@ const ACTIVE_PROJECT_QUICK_LINK_SPECS: readonly ActiveProjectQuickLinkSpec[] = [
     segment: "backlog",
     icon: ListTodo,
     requiredPermissions: [PERMISSIONS.TASK_READ, PERMISSIONS.SPRINT_READ],
+  },
+  {
+    key: "dependencies",
+    label: "Sơ đồ phụ thuộc",
+    segment: "dependencies",
+    icon: GitBranch,
+    requiredPermissions: [PERMISSIONS.TASK_READ],
   },
   {
     key: "schedule",

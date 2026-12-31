@@ -16,7 +16,7 @@ A centralized Modular Monolith workspace built with Next.js 16, React 19, TypeSc
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-336791?logo=postgresql)](https://www.postgresql.org/)
 [![Auth.js](https://img.shields.io/badge/Auth.js-v5-purple)](https://authjs.dev/)
 
-**Status / Trạng thái:** Active Development — Core Modules (Sprints 1–9 & v1.1) Implemented Locally | Pending Live Deployment Verification  
+**Status / Trạng thái:** Active Development — Core Modules (Sprints 1–10 & v1.1–v1.3) Implemented Locally | Pending Live Deployment Verification  
 **Repository:** [https://github.com/PhamNguyenKhanh/akatsuki_yui.git](https://github.com/PhamNguyenKhanh/akatsuki_yui.git)
 
 </div>
@@ -88,6 +88,7 @@ A centralized Modular Monolith workspace built with Next.js 16, React 19, TypeSc
 - **Admin:** Manages account approvals, role/permission matrix, project templates, notification delivery retries, and archived project recovery.
 - **Leader:** Creates and manages projects, project members, sprints, tasks, reviews, schedules, meetings, and documents.
 - **Instructor:** Monitors assigned projects, tasks, sprints, documents, schedules, meetings, and analytical reports in a read-only capacity.
+- **Reviewer:** Reviews assigned project tasks, inspects sprints/documents/comments, and approves or rejects tasks submitted for review (`task.review`).
 - **Member:** Works on assigned tasks, updates progress, manages subtasks, participates in task discussions, submits work for review, and maintains personal busy schedules.
 
 ### Tiếng Việt
@@ -102,6 +103,7 @@ A centralized Modular Monolith workspace built with Next.js 16, React 19, TypeSc
 - **Admin:** Quản trị tài khoản (phê duyệt/tạm khóa), ma trận Role × Permission, Project Template, theo dõi/gửi lại email thông báo lỗi và khôi phục dự án đã lưu trữ.
 - **Leader:** Khởi tạo và điều phối dự án, quản lý thành viên, Sprint, Task, duyệt Review, lịch họp và tài liệu dự án.
 - **Instructor (Giảng viên hướng dẫn):** Theo dõi tiến độ dự án, Task, Sprint, tài liệu, lịch họp và các báo cáo phân tích theo chế độ chỉ đọc.
+- **Reviewer (Người kiểm duyệt):** Xem thông tin dự án, Sprint, Task, tài liệu, tham gia bình luận và duyệt (`Approve`/`Reject`) các Task đang chờ Review.
 - **Member (Thành viên):** Thực hiện Task được giao, cập nhật tiến độ, quản lý subtask, thảo luận trên Task, gửi Review và khai báo lịch bận cá nhân.
 
 ---
@@ -111,17 +113,20 @@ A centralized Modular Monolith workspace built with Next.js 16, React 19, TypeSc
 | Module / Phân hệ | English Summary | Tóm tắt Tiếng Việt | Status / Trạng thái |
 |---|---|---|---|
 | **Authentication & Account Lifecycle** | Credentials login (`ACTIVE` only), registration (`PENDING`), forgot/reset password via HMAC-SHA256 signed email link, immediate JWT revocation via `tokenVersion`, and profile/password management. | Đăng nhập bằng email/mật khẩu (chỉ tài khoản `ACTIVE`), đăng ký chờ duyệt (`PENDING`), quên/đặt lại mật khẩu qua link ký HMAC-SHA256 gửi email, thu hồi phiên tức thì qua `tokenVersion` và quản lý hồ sơ cá nhân. | `Implemented` |
-| **Dynamic RBAC & Admin Management** | 4 roles (`ADMIN`, `LEADER`, `INSTRUCTOR`, `MEMBER`) and 32 granular permissions stored in PostgreSQL, real-time Role × Permission matrix (`/admin/roles`), user approval/suspension (`/admin/users`), Last Admin Protection, and `AuditLog`. | 4 vai trò (`ADMIN`, `LEADER`, `INSTRUCTOR`, `MEMBER`) và 32 quyền lưu trên PostgreSQL, ma trận phân quyền thời gian thực (`/admin/roles`), phê duyệt/tạm khóa tài khoản (`/admin/users`), bảo vệ Admin cuối cùng và ghi `AuditLog`. | `Implemented` |
+| **Dynamic RBAC & Admin Management** | 5 roles (`ADMIN`, `LEADER`, `INSTRUCTOR`, `MEMBER`, `REVIEWER`) and 32 granular permissions stored in PostgreSQL, real-time Role × Permission matrix (`/admin/roles`), user approval/suspension (`/admin/users`), Last Admin Protection, and `AuditLog`. | 5 vai trò (`ADMIN`, `LEADER`, `INSTRUCTOR`, `MEMBER`, `REVIEWER`) và 32 quyền lưu trên PostgreSQL, ma trận phân quyền thời gian thực (`/admin/roles`), phê duyệt/tạm khóa tài khoản (`/admin/users`), bảo vệ Admin cuối cùng và ghi `AuditLog`. | `Implemented` |
 | **Project, Template & Member Management** | Workspace-wide Project Templates (`/admin/templates`), project lifecycle (`CREATED -> ACTIVE -> ARCHIVED`), single `ACTIVE` project enforcement via DB partial unique index, soft-leave member history (`leftAt`), and leader handoff. | Quản lý Project Template (`/admin/templates`), vòng đời dự án (`CREATED -> ACTIVE -> ARCHIVED`), giới hạn tối đa 01 dự án `ACTIVE` toàn workspace bằng Partial Unique Index, lịch sử thành viên (`leftAt`) và chuyển giao Leader. | `Implemented` |
-| **Task Management & DAG Dependencies** | Multi-assignee tasks (`TaskAssignee`), non-cyclic DAG task dependencies (`TaskDependency`) with blocker badges, subtasks (`TaskSubtask`), `TODO -> IN_PROGRESS -> REVIEW -> DONE` workflow with mandatory review reasons (`TaskReview`), and `TaskHistory` diffs. | Quản lý Task nhiều người phụ trách (`TaskAssignee`), phụ thuộc DAG chống chu trình kèm huy hiệu chặn, subtasks (`TaskSubtask`), luồng `TODO -> IN_PROGRESS -> REVIEW -> DONE` kèm lý do duyệt/từ chối bắt buộc và lịch sử `TaskHistory`. | `Implemented` |
+| **Task Management, SVG DAG & Stale Radar** | Multi-assignee tasks (`TaskAssignee`), non-cyclic DAG task dependencies (`TaskDependency`) with multi-select modals, interactive Pure React SVG Dependency Graph & Critical Path / Bottleneck detector (`/projects/[projectId]/dependencies` & Sprint Detail), Stale Task Radar (`≥48h`/`≥72h`) with 60m-cooldown realtime Nudge (`POST /api/v1/tasks/[taskId]/nudge`), subtasks (`TaskSubtask`), `TODO -> IN_PROGRESS -> REVIEW -> DONE` workflow (`TaskReview`), `TaskHistory` diffs, bulk import (JSON/Markdown), Copy for AI prompt, and Admin hide/unhide (`isHidden`). | Quản lý Task nhiều người phụ trách (`TaskAssignee`), phụ thuộc DAG chống chu trình kèm modal chọn nhiều, sơ đồ phụ thuộc tương tác Pure React SVG tự tính Đường găng (Critical Path) & Nút thắt cổ chai (`/projects/[projectId]/dependencies` & Chi tiết Sprint), Radar cảnh báo Task đứng hình (`≥48h`/`≥72h`) kèm nút 👋 Nhắc nhẹ realtime (cooldown 60 phút), subtasks (`TaskSubtask`), luồng `TODO -> IN_PROGRESS -> REVIEW -> DONE` (`TaskReview`), lịch sử `TaskHistory`, nhập hàng loạt (JSON/Markdown), nút Copy for AI và ẩn/hiện Task/Sprint cho Admin. | `Implemented` |
 | **Realtime Task Comments** | Threaded comments on tasks (`TaskComment`) with `@mention` support and instant delivery over Pusher private channels (`private-task-<taskId>`). | Bình luận trên Task (`TaskComment`) hỗ trợ `@mention` và cập nhật thời gian thực qua kênh riêng tư của Pusher (`private-task-<taskId>`). | `Implemented` |
-| **Sprint, Backlog & Kanban Board** | Multi-active sprint support (`PLANNED -> ACTIVE -> COMPLETED / CANCELLED`), Product Backlog, Kanban board with "My Tasks" filter & quick actions, safe sprint completion rollover, and Sprint Burndown chart. | Hỗ trợ nhiều Sprint `ACTIVE` cùng lúc, Product Backlog, bảng Kanban với bộ lọc "Task của tôi" & thao tác nhanh, kết thúc Sprint chuyển tiếp Task an toàn và biểu đồ Sprint Burndown. | `Implemented` |
+| **Sprint, Backlog & Kanban Board** | Multi-active sprint support (`PLANNED -> ACTIVE -> COMPLETED / CANCELLED`), Product Backlog, Kanban board with "My Tasks" filter & quick actions, safe sprint completion rollover, Admin hide/unhide sprint, and Sprint Burndown chart. | Hỗ trợ nhiều Sprint `ACTIVE` cùng lúc, Product Backlog, bảng Kanban với bộ lọc "Task của tôi" & thao tác nhanh, kết thúc Sprint chuyển tiếp Task an toàn, ẩn/hiện Sprint và biểu đồ Sprint Burndown. | `Implemented` |
 | **Project Schedule (Availability Calendar)** | Weekly busy-time calendar per project (`ProjectScheduleEntry`) with recurring entries and per-date cancellation/override exceptions (`ProjectScheduleException`). | Lịch bận theo tuần trong dự án (`ProjectScheduleEntry`), hỗ trợ lặp lại hàng tuần và ngoại lệ hủy/ghi đè theo ngày (`ProjectScheduleException`). | `Implemented` |
-| **Project Meetings & Google Meet Links** | Reusable Google Meet link directory (`ProjectMeetLink`), meeting scheduling (`ProjectMeeting`) with participant tracking, conflict/availability awareness, and Meeting-to-Task conversion. | Quản lý danh bạ link Google Meet (`ProjectMeetLink`), lên lịch họp (`ProjectMeeting`) kèm danh sách tham gia, đối chiếu lịch bận và chuyển đổi nội dung họp thành Task. | `Implemented` |
-| **Document Library** | Curated external document links (e.g., Google Drive/Docs) categorized by `SPECIFICATION`, `DESIGN`, `REPORT`, `OTHER` with soft delete (`deletedAt`) and project/sprint integrity checks. | Thư viện liên kết tài liệu ngoài (Google Drive/Docs) phân loại theo `SPECIFICATION`, `DESIGN`, `REPORT`, `OTHER` hỗ trợ xóa mềm (`deletedAt`) và kiểm tra tính toàn vẹn Project/Sprint. | `Implemented` |
+| **Project Meetings, Meet Links & Minutes (`.docx`)** | Reusable Google Meet link directory (`ProjectMeetLink`), meeting scheduling (`ProjectMeeting`) with availability awareness, Meeting-to-Task conversion, and structured Meeting Minutes (`ProjectMinutesConfig`, `MeetingMinutes`) with Word `.docx` export. | Quản lý danh bạ link Google Meet (`ProjectMeetLink`), lên lịch họp (`ProjectMeeting`) đối chiếu lịch bận, chuyển nội dung họp thành Task và quản lý biên bản họp (`MeetingMinutes`) hỗ trợ xuất file Word `.docx`. | `Implemented` |
+| **Document Library & Bookmarks** | Curated external document links (Google Drive/Docs) categorized by `SPECIFICATION`, `DESIGN`, `REPORT`, `OTHER` with pin/bookmarks (`isPinned`), soft delete (`deletedAt`), and project/sprint integrity checks. | Thư viện liên kết tài liệu ngoài (Google Drive/Docs) phân loại theo `SPECIFICATION`, `DESIGN`, `REPORT`, `OTHER`, hỗ trợ ghim tài liệu (`isPinned`), xóa mềm (`deletedAt`) và kiểm tra tính toàn vẹn Project/Sprint. | `Implemented` |
 | **Notifications & Email Delivery** | In-app Notification Center (`/notifications`), realtime badge updates via Pusher (`private-user-<userId>`), Nodemailer SMTP dispatch with rolling-24h DB quota (`SmtpQuotaAttempt`), admin delivery monitor/retry (`/admin/notifications/deliveries`), and daily Vercel Cron deadline reminders. | Trung tâm thông báo (`/notifications`), cập nhật realtime qua Pusher (`private-user-<userId>`), gửi email qua Nodemailer SMTP có hạn mức 24h (`SmtpQuotaAttempt`), màn hình theo dõi/gửi lại email lỗi và Cron nhắc hạn hàng ngày. | `Implemented` |
-| **Dashboard, Reports & Activity History** | Operational Dashboard (`/dashboard`), 6 Pure React SVG analytics chart groups (`/reports`), non-additive Member Contribution & Sprint Analytics reports, and unified Keyset-paginated Activity History (`/activity`). | Dashboard vận hành (`/dashboard`), 6 nhóm biểu đồ SVG thuần React (`/reports`), báo cáo đóng góp thành viên & phân tích Sprint, và lịch sử hoạt động hợp nhất phân trang Keyset (`/activity`). | `Implemented` |
-| **Productivity & UX Utilities** | `Ctrl+K` Global Command Palette (`/api/v1/search`), one-click Zalo summary copy buttons (for tasks, meetings, sprints, dashboard), and Light/Dark/System theme switcher. | Bảng lệnh tìm kiếm nhanh `Ctrl+K` (`/api/v1/search`), nút sao chép tóm tắt định dạng Zalo (cho Task, Cuộc họp, Sprint, Dashboard) và chuyển đổi giao diện Sáng/Tối/Hệ thống. | `Implemented` |
+| **Dashboard, Reports & Weekly Report Generator** | Operational Dashboard (`/dashboard`), 6 Pure React SVG analytics chart groups (`/reports`), non-additive Member Contribution & Sprint Analytics, Admin Weekly Report Generator (`ProjectWeeklyReport` via GitHub API + DB with Draft/Publish flow), Admin Task Review Export (`/admin/task-review-export`), and unified Keyset-paginated Activity History (`/activity`). | Dashboard vận hành (`/dashboard`), 6 nhóm biểu đồ SVG thuần React (`/reports`), báo cáo đóng góp & Sprint, trình tạo Báo cáo tuần cho Admin (tích hợp GitHub API + DB theo luồng Draft/Publish), xuất dữ liệu Task Review/In-Progress và lịch sử hoạt động phân trang Keyset (`/activity`). | `Implemented` |
+| **Gamification, Kudos & Streaks** | Sprint-awarded badges (`UserBadge` — 8 badge types), equippable profile badge, peer recognition stickers (`TeamKudos` — 5 stickers), and personal activity streak displayed on Dashboard Team Pulse and Profile. | Hệ thống huy hiệu theo Sprint (`UserBadge` — 8 loại), gắn huy hiệu lên hồ sơ, gửi Kudos cảm ơn đồng đội (`TeamKudos` — 5 sticker) và chuỗi hoạt động cá nhân trên Dashboard Team Pulse & Profile. | `Implemented` |
+| **Admin Realtime Presence Tracking** | Live user presence ping (`/api/v1/presence/ping`), Admin presence monitor (`/admin/presence`), separate `USER_ONLINE` notification bell, and 10-minute cooldown control. | Theo dõi trạng thái online thời gian thực (`/admin/presence`), chuông thông báo `USER_ONLINE` tách biệt cho Admin và cơ chế cooldown 10 phút. | `Implemented` |
+| **Async Daily Check-in (30s Standup)** | Daily standup check-in per project (`DailyStandup`, `/projects/[projectId]/standup` + Dashboard quick card) with 24h auto-suggestions from `TaskHistory`/`TaskSubtask`, realtime Pusher blocker alerts (`STANDUP_BLOCKER`) to Leaders & Admins, and one-click Zalo team summary copy. | Check-in hàng ngày 30 giây theo dự án (`DailyStandup`, `/projects/[projectId]/standup` + thẻ nhanh trên Dashboard), tự gợi ý từ `TaskHistory`/`TaskSubtask` 24h qua, cảnh báo Blocker realtime qua Pusher tới Leader & Admin và nút Copy Zalo tổng hợp cả nhóm. | `Implemented` |
+| **Productivity & UX Utilities** | `Ctrl+K` Global Command Palette (`/api/v1/search`), one-click Zalo summary copy buttons, Copy for AI structured task prompt, and Light/Dark/System theme switcher with a "Disable custom theme" browser-managed mode toggle. | Bảng lệnh tìm kiếm nhanh `Ctrl+K` (`/api/v1/search`), nút sao chép tóm tắt Zalo, nút Copy for AI cho Task và bộ chọn giao diện Sáng/Tối/Hệ thống kèm nút tắt theme để trình duyệt tự quản lý. | `Implemented` |
 
 > **Scope Note / Lưu ý phạm vi:** Based on repository inspection, Google OAuth login, AI Concierge/LLM integrations, and direct binary file upload/object storage are **not** implemented in this codebase (authentication uses Credentials; documents store external URLs).  
 > *Theo kiểm tra mã nguồn thực tế, đăng nhập Google OAuth, tích hợp AI và tải lên/lưu trữ tệp nhị phân trực tiếp **chưa** được triển khai trong dự án này (xác thực dùng Credentials; tài liệu lưu liên kết URL ngoài).*
@@ -155,6 +160,7 @@ Dashboard
 | **Validation & Forms** | Zod, React Hook Form, `@hookform/resolvers` | `^4.6.7` / `^7.92.0` / `^7.0.6` | Client & server schema validation |
 | **Realtime** | Pusher (`pusher`, `pusher-js`) | `^5.3.4` / `^8.6.0` | Private channels for live task comments and user notifications (optional graceful fallback) |
 | **Email Service** | Nodemailer (SMTP `password` / `oauth2`) | `^10.6.0` | Transactional notifications, deadline reminders, password reset emails |
+| **Document Export** | `docx` | `^9.16.2` | Word `.docx` export for structured Project Meeting Minutes |
 | **Testing** | Vitest, Playwright (`@playwright/test`) | `^5.1.0` / `^1.65.1` | Unit tests, PostgreSQL integration tests, E2E browser tests with offline mock SMTP |
 | **Code Quality** | ESLint (`eslint-config-next`), Prettier | `^9.39.0` / `^3.8.0` | Linting and code formatting |
 | **Hosting & Cron** | Vercel + Vercel Cron | `vercel.json` (`sin1`) | Production hosting and daily scheduled notification job (`0 1 * * *`) |
@@ -220,7 +226,7 @@ akatsuki-yui/
 │   ├── schema.prisma              # PostgreSQL schema & models / Định nghĩa schema CSDL
 │   ├── seed.ts                    # Safe idempotent CLI seed entrypoint / Script seed an toàn
 │   ├── seed-helpers.ts            # Role/Permission & initial admin bootstrap / Logic đồng bộ quyền & Admin
-│   └── migrations/                # 11 versioned Prisma SQL migrations / Các bản migration SQL
+│   └── migrations/                # 18 versioned Prisma SQL migrations / Các bản migration SQL
 ├── scripts/
 │   └── run-prisma.mjs             # Prisma CLI wrapper loading .env safely / Script chạy Prisma CLI
 ├── src/
@@ -239,19 +245,22 @@ akatsuki-yui/
 │   ├── modules/                   # Modular Monolith domain modules:
 │   │   ├── activity/              # Unified Workspace + Task activity feed
 │   │   ├── auth/                  # Registration, credentials auth, password reset
-│   │   ├── authorization/         # 4 Roles, 32 Permissions, DB-backed policy evaluation
+│   │   ├── authorization/         # 5 Roles, 32 Permissions, DB-backed policy evaluation
 │   │   ├── dashboard/             # Operational dashboard queries & metrics
-│   │   ├── documents/             # External document links & soft delete
+│   │   ├── documents/             # External document links, pin/bookmarks & soft delete
+│   │   ├── gamification/          # Sprint badges, Team Kudos & personal streaks
 │   │   ├── meetings/              # Meet links, project meetings & meeting-to-task
+│   │   ├── minutes/               # Meeting minutes config, CRUD & Word .docx export
 │   │   ├── notifications/         # In-app notifications, SMTP delivery queue & templates
+│   │   ├── presence/              # Realtime user presence ping & Admin online monitor
 │   │   ├── project-members/       # Membership, leader handoff, soft-leave guards
 │   │   ├── project-templates/     # Workspace project templates
 │   │   ├── projects/              # Project lifecycle & single-active invariant
-│   │   ├── reports/               # Project analytics, member contribution & sprint analytics
+│   │   ├── reports/               # Project analytics, member contribution, sprint & weekly reports
 │   │   ├── roles/                 # Role × Permission management
 │   │   ├── schedule/              # Weekly busy-time schedule & exceptions
-│   │   ├── sprints/               # Sprint lifecycle, backlog, Kanban & burndown
-│   │   ├── tasks/                 # Tasks, assignees, DAG dependencies, subtasks, comments, reviews
+│   │   ├── sprints/               # Sprint lifecycle, backlog, Kanban, visibility & burndown
+│   │   ├── tasks/                 # Tasks, assignees, DAG, subtasks, comments, reviews, bulk import & visibility
 │   │   └── users/                 # User approval, role assignment, profile management
 │   ├── server/integrations/       # Nodemailer SMTP transport / Tích hợp gửi mail SMTP
 │   └── types/                     # Shared TypeScript definitions / Kiểu dữ liệu dùng chung
@@ -387,6 +396,7 @@ All environment variables below are verified directly against `src/lib/env.ts`, 
 | `AUTH_TRUST_HOST` | Optional | Server-only | Set `true` behind reverse proxies / Vercel. / *Đặt `true` khi chạy sau reverse proxy hoặc Vercel.* |
 | `NEXT_PUBLIC_APP_URL` | Recommended | Client-exposed | Public application URL used in email links and frontend references. / *URL công khai của ứng dụng dùng trong liên kết email.* |
 | `CRON_SECRET` | Prod Required | Server-only (Secret) | Bearer token protecting `/api/internal/notifications/process`. / *Mã Bearer xác thực endpoint Cron xử lý thông báo.* |
+| `GITHUB_TOKEN` | Optional | Server-only (Secret) | Read-only Fine-grained GitHub PAT (Pull requests & Contents) for Admin Weekly Report Generator. / *Token GitHub chỉ đọc phục vụ trình tạo Báo cáo tuần cho Admin.* |
 | `SMTP_HOST` | Optional | Server-only | SMTP server hostname (e.g., `smtp.gmail.com`). / *Tên miền máy chủ SMTP.* |
 | `SMTP_PORT` | Optional | Server-only | SMTP port (default `587`; `465` enables implicit TLS). / *Cổng SMTP (mặc định `587`).* |
 | `SMTP_SECURE` | Optional | Server-only | `"true"` or `"1"` for implicit TLS. / *Bật TLS trực tiếp (`true`/`1`).* |
@@ -424,6 +434,7 @@ AUTH_SECRET=replace-with-a-random-string-at-least-32-chars
 AUTH_URL=http://localhost:3000
 AUTH_TRUST_HOST=true
 CRON_SECRET=replace-with-cron-secret
+GITHUB_TOKEN=
 
 # Optional Nodemailer SMTP
 SMTP_HOST=
@@ -460,15 +471,15 @@ TEST_DATABASE_URL=postgresql://postgres:password@localhost:5432/akatsuki_yui_tes
 
 ### English
 - **Engine & ORM:** PostgreSQL 18 managed with Prisma ORM `6.19.3` (`prisma/schema.prisma`).
-- **Migrations:** 11 SQL migrations are tracked under `prisma/migrations/` covering Sprints 1–9 and v1.1 (`task_comments`, `task_subtasks`).
+- **Migrations:** 18 SQL migrations are tracked under `prisma/migrations/` covering Sprints 1–10 and v1.1–v1.3 (`task_comments`, `task_subtasks`, `document_bookmarks_pin`, `reviewer_role`, `meeting_minutes`, `gamification_badges_and_kudos`, `project_weekly_reports`, `task_sprint_visibility`, `user_presence_tracking`).
 - **Prisma CLI Wrapper:** All `npm run prisma:*` scripts invoke `scripts/run-prisma.mjs`, which loads `.env` safely without overriding explicit test/shell environment variables.
-- **Safe Idempotent Seeding:** `npm run prisma:seed` (`prisma/seed.ts`) synchronizes the 4 roles and 32 permissions without overwriting existing Admin status, password, or customized role permissions. If `SEED_ADMIN_EMAIL` and a strong `SEED_ADMIN_PASSWORD` are provided and no Admin exists yet, it bootstraps the initial `ACTIVE` Admin account.
+- **Safe Idempotent Seeding:** `npm run prisma:seed` (`prisma/seed.ts`) synchronizes the 5 roles and 32 permissions without overwriting existing Admin status, password, or customized role permissions. If `SEED_ADMIN_EMAIL` and a strong `SEED_ADMIN_PASSWORD` are provided and no Admin exists yet, it bootstraps the initial `ACTIVE` Admin account.
 
 ### Tiếng Việt
 - **Hệ quản trị & ORM:** PostgreSQL 18 kết hợp Prisma ORM `6.19.3` (`prisma/schema.prisma`).
-- **Migrations:** Thư mục `prisma/migrations/` lưu trữ 11 bản migration SQL xuyên suốt Sprint 1–9 và bản v1.1 (`task_comments`, `task_subtasks`).
+- **Migrations:** Thư mục `prisma/migrations/` lưu trữ 18 bản migration SQL xuyên suốt Sprint 1–10 và v1.1–v1.3 (`task_comments`, `task_subtasks`, `document_bookmarks_pin`, `reviewer_role`, `meeting_minutes`, `gamification_badges_and_kudos`, `project_weekly_reports`, `task_sprint_visibility`, `user_presence_tracking`).
 - **Prisma CLI Wrapper:** Các lệnh `npm run prisma:*` chạy qua `scripts/run-prisma.mjs` để nạp `.env` an toàn mà không ghi đè biến môi trường đang có.
-- **Seed an toàn & lặp lại được:** Lệnh `npm run prisma:seed` (`prisma/seed.ts`) đồng bộ 4 Role và 32 Permission mà không ghi đè trạng thái, mật khẩu hay quyền đã tùy chỉnh của Admin. Nếu có `SEED_ADMIN_EMAIL` và `SEED_ADMIN_PASSWORD` đủ mạnh và chưa có Admin, script sẽ tạo tài khoản Admin `ACTIVE` ban đầu.
+- **Seed an toàn & lặp lại được:** Lệnh `npm run prisma:seed` (`prisma/seed.ts`) đồng bộ 5 Role và 32 Permission mà không ghi đè trạng thái, mật khẩu hay quyền đã tùy chỉnh của Admin. Nếu có `SEED_ADMIN_EMAIL` và `SEED_ADMIN_PASSWORD` đủ mạnh và chưa có Admin, script sẽ tạo tài khoản Admin `ACTIVE` ban đầu.
 
 ```mermaid
 erDiagram
@@ -495,6 +506,10 @@ erDiagram
     Project ||--o{ Document : stores_links
     Project ||--o{ ProjectScheduleEntry : tracks_busy_time
     Project ||--o{ ProjectMeeting : schedules
+    Project ||--o{ MeetingMinutes : records
+    Project ||--o{ UserBadge : awards
+    Project ||--o{ TeamKudos : celebrates
+    Project ||--o{ ProjectWeeklyReport : publishes
     User ||--o{ Notification : receives
     Notification ||--o{ NotificationDelivery : dispatches
 ```
@@ -508,7 +523,7 @@ erDiagram
 - **Account Status Enforcement:** Newly registered users receive `PENDING` status and default `MEMBER` role. Only `ACTIVE` accounts can sign in or access protected routes (`PENDING`, `REJECTED`, and `SUSPENDED` are blocked).
 - **Immediate Session Revocation:** Every `User` has a `tokenVersion` integer. Changing passwords, suspending an account, or modifying roles increments `tokenVersion`. Server-side `loadTrustedAuthContext` validates `tokenVersion` and current roles/permissions directly against PostgreSQL on every protected request.
 - **Password Reset:** `/forgot-password` and `/reset-password` generate and verify stateless HMAC-SHA256 tokens signed with `AUTH_SECRET` (30-minute TTL, bound to `userId` and `tokenVersion`) and send reset links via SMTP.
-- **Dynamic RBAC:** 4 system roles (`ADMIN`, `LEADER`, `INSTRUCTOR`, `MEMBER`) and 32 permissions (`src/modules/authorization/constants.ts`). `CORE_ADMIN_PERMISSION_CODES` cannot be revoked from `ADMIN`, and Last Admin Protection prevents demoting or suspending the final active `ADMIN`.
+- **Dynamic RBAC:** 5 system roles (`ADMIN`, `LEADER`, `INSTRUCTOR`, `MEMBER`, `REVIEWER`) and 32 permissions (`src/modules/authorization/constants.ts`). `CORE_ADMIN_PERMISSION_CODES` cannot be revoked from `ADMIN`, and Last Admin Protection prevents demoting or suspending the final active `ADMIN`.
 - **Route Protection:** `src/middleware.ts` protects `/dashboard`, `/profile`, `/admin`, `/projects`, `/documents`, `/notifications`, `/reports`, and `/activity`, redirecting unauthenticated requests to `/login` with validated `callbackUrl` (`src/lib/safe-redirect.ts`).
 
 ### Tiếng Việt
@@ -516,7 +531,7 @@ erDiagram
 - **Kiểm soát trạng thái tài khoản:** Tài khoản mới đăng ký có trạng thái `PENDING` và vai trò mặc định `MEMBER`. Chỉ tài khoản `ACTIVE` mới được đăng nhập và sử dụng hệ thống (`PENDING`, `REJECTED`, `SUSPENDED` đều bị chặn).
 - **Thu hồi phiên tức thì:** Mỗi `User` có trường `tokenVersion`. Khi đổi mật khẩu, tạm khóa tài khoản hoặc đổi Role, `tokenVersion` tăng lên; hàm `loadTrustedAuthContext` kiểm tra `tokenVersion` và quyền trực tiếp từ PostgreSQL trên mỗi request được bảo vệ.
 - **Đặt lại mật khẩu:** Trang `/forgot-password` và `/reset-password` sử dụng token ký HMAC-SHA256 bằng `AUTH_SECRET` (hết hạn sau 30 phút, gắn với `userId` và `tokenVersion`) và gửi qua SMTP.
-- **Phân quyền RBAC động:** Gồm 4 vai trò (`ADMIN`, `LEADER`, `INSTRUCTOR`, `MEMBER`) và 32 quyền (`src/modules/authorization/constants.ts`). Các quyền cốt lõi của `ADMIN` (`CORE_ADMIN_PERMISSION_CODES`) được khóa chống thu hồi và có cơ chế bảo vệ Admin cuối cùng.
+- **Phân quyền RBAC động:** Gồm 5 vai trò (`ADMIN`, `LEADER`, `INSTRUCTOR`, `MEMBER`, `REVIEWER`) và 32 quyền (`src/modules/authorization/constants.ts`). Các quyền cốt lõi của `ADMIN` (`CORE_ADMIN_PERMISSION_CODES`) được khóa chống thu hồi và có cơ chế bảo vệ Admin cuối cùng.
 - **Bảo vệ Route:** `src/middleware.ts` bảo vệ các nhánh `/dashboard`, `/profile`, `/admin`, `/projects`, `/documents`, `/notifications`, `/reports`, `/activity` và chuyển hướng về `/login` kèm kiểm tra an toàn `callbackUrl`.
 
 ---
@@ -535,9 +550,12 @@ Representative verified endpoints:
 | `/api/v1/users/[userId]/status`, `.../role` | `PATCH` | `account.manage`, `account.approve`, `role.manage` | Approve/reject/suspend/activate users and assign roles |
 | `/api/v1/roles/[roleId]/permissions` | `GET`, `PUT` | `role.manage` | View and update Role × Permission matrix |
 | `/api/v1/projects`, `.../activate`, `.../archive`, `.../restore` | `GET`, `POST`, `PATCH` | `project.*` permissions | Project CRUD and `CREATED -> ACTIVE -> ARCHIVED` lifecycle |
-| `/api/v1/projects/[projectId]/tasks`, `kanban`, `backlog`, `sprints` | `GET`, `POST` | `task.*`, `sprint.*` | Task management, Kanban board, Backlog, and Sprints |
+| `/api/v1/projects/[projectId]/tasks`, `tasks/import`, `kanban`, `backlog`, `sprints` | `GET`, `POST` | `task.*`, `sprint.*` | Task management, bulk JSON/Markdown import, Kanban board, Backlog, and Sprints |
 | `/api/v1/tasks/[taskId]/submit-review`, `approve`, `reject` | `POST` | `task.submit_review`, `task.review` | Task review workflow with mandatory review reasons |
-| `/api/v1/projects/[projectId]/schedule`, `meetings`, `meet-links` | `GET`, `POST`, `PATCH`, `DELETE` | `schedule.*`, `meeting.*` | Team busy schedule, Google Meet links, and project meetings |
+| `/api/v1/projects/[projectId]/schedule`, `meetings`, `meet-links`, `minutes/[minutesId]/export` | `GET`, `POST`, `PATCH`, `DELETE` | `schedule.*`, `meeting.*` | Team busy schedule, Google Meet links, meetings, and `.docx` minutes export |
+| `/api/v1/projects/[projectId]/gamification`, `kudos`, `/api/v1/profile/gamification`, `equipped-badge` | `GET`, `POST`, `PATCH` | Active User / Project Member | Sprint badges, Team Kudos, personal streaks, and equipped profile badge |
+| `/api/v1/projects/[projectId]/reports/weekly`, `/api/v1/admin/task-review-export` | `GET`, `POST`, `PATCH`, `DELETE` | `ADMIN` / `report.read` | Admin Weekly Report Generator (GitHub API + DB) and Task Review Export |
+| `/api/v1/presence/ping`, `/api/v1/admin/presence`, `.../notifications` | `GET`, `POST`, `PATCH` | Active User / `ADMIN` | Realtime presence heartbeat, online monitor, and `USER_ONLINE` alert controls |
 | `/api/v1/reports/projects/[projectId]`, `members`, `sprints` | `GET` | `report.read` | Analytics, Member Contribution, and Sprint Analytics |
 | `/api/v1/search` | `GET` | Active User | `Ctrl+K` global search across accessible projects, tasks, sprints, and documents |
 | `/api/pusher/auth` | `POST` | Active User + Access Check | Authorizes `private-user-<userId>` and `private-task-<taskId>` channels |

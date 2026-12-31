@@ -16,6 +16,7 @@ import {
   getSprintDetailService,
   listProjectSprintsService,
 } from "@/modules/sprints/sprint.service";
+import { getProjectDependencyGraphService } from "@/modules/tasks/dependency-graph.service";
 
 export const metadata: Metadata = {
   title: "Chi tiết Sprint",
@@ -58,19 +59,23 @@ export default async function SprintDetailPage({ params, searchParams }: SprintD
   const isPlanningEligible =
     sprint.status === SprintStatus.PLANNED || sprint.status === SprintStatus.ACTIVE;
 
-  const [analytics, projectSprints, backlogPage, sprintWrapped] = await Promise.all([
-    getSprintProgressAndBurndownService(actor, sprint.id),
-    listProjectSprintsService(actor, sprint.projectId),
-    canManageSprint &&
-    canReadTasks &&
-    isPlanningEligible &&
-    sprint.project.status !== ProjectStatus.ARCHIVED
-      ? listSprintBacklogCandidatesService(actor, sprint.projectId)
-      : Promise.resolve(null),
-    hasPermission(actor, PERMISSIONS.PROJECT_READ)
-      ? getSprintWrappedService(actor, sprint.projectId, sprint.id).catch(() => null)
-      : Promise.resolve(null),
-  ]);
+  const [analytics, projectSprints, backlogPage, sprintWrapped, dependencyGraphPage] =
+    await Promise.all([
+      getSprintProgressAndBurndownService(actor, sprint.id),
+      listProjectSprintsService(actor, sprint.projectId),
+      canManageSprint &&
+      canReadTasks &&
+      isPlanningEligible &&
+      sprint.project.status !== ProjectStatus.ARCHIVED
+        ? listSprintBacklogCandidatesService(actor, sprint.projectId)
+        : Promise.resolve(null),
+      hasPermission(actor, PERMISSIONS.PROJECT_READ)
+        ? getSprintWrappedService(actor, sprint.projectId, sprint.id).catch(() => null)
+        : Promise.resolve(null),
+      canReadTasks
+        ? getProjectDependencyGraphService(actor, sprint.projectId, sprint.id).catch(() => null)
+        : Promise.resolve(null),
+    ]);
 
   const targetSprints: SprintTargetOptionDTO[] = projectSprints
     .filter(
@@ -91,6 +96,7 @@ export default async function SprintDetailPage({ params, searchParams }: SprintD
       sprint={sprint}
       analytics={analytics}
       sprintWrapped={sprintWrapped}
+      dependencyGraph={dependencyGraphPage?.graph ?? null}
       targetSprints={targetSprints}
       backlogCandidates={backlogPage?.items ?? []}
       isAdmin={isWorkspaceAdmin(actor)}
