@@ -10,7 +10,7 @@ import { isAppError } from "@/lib/errors";
 import { PERMISSIONS } from "@/modules/authorization/constants";
 import { requirePermissionOrRedirect } from "@/modules/authorization/require-auth";
 import { isWorkspaceAdmin } from "@/modules/projects/project.access";
-import type { TaskDetailDTO } from "@/modules/tasks/task.repository";
+import type { TaskDetailDTO } from "@/modules/tasks/task.types";
 import { getTaskDetailService } from "@/modules/tasks/task.service";
 
 export const metadata: Metadata = {
@@ -68,8 +68,8 @@ export default async function EditTaskPage({ params }: EditTaskPageProps) {
         <Alert variant="destructive">
           <AlertTitle>Project đang ở trạng thái ARCHIVED</AlertTitle>
           <AlertDescription>
-            Theo quy định, Task thuộc Project đã Archive chỉ được xem dữ liệu và không
-            thể chỉnh sửa.
+            Theo quy định, Task thuộc Project đã Archive chỉ được xem dữ liệu và không thể chỉnh
+            sửa.
           </AlertDescription>
         </Alert>
       ) : task.status === TaskStatus.DONE ? (

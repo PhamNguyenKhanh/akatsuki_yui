@@ -1,104 +1,27 @@
 import "server-only";
-import {
-  SprintStatus,
-  TaskHistoryAction,
-  TaskStatus,
-  type ProjectStatus,
-  type Prisma,
-} from "@prisma/client";
+import { SprintStatus, TaskHistoryAction, TaskStatus, type Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { type ParsedSprintListQuery } from "@/modules/sprints/sprint.schema";
-import {
-  mapTaskSummary,
-  taskSummarySelect,
-  type TaskSummaryDTO,
-} from "@/modules/tasks/task.repository";
+import { mapTaskSummary, taskSummarySelect } from "@/modules/tasks/task.repository";
 import { VISIBLE_SPRINT_WHERE } from "@/modules/tasks/visibility";
+import type {
+  SprintCompletionPreviewDTO,
+  SprintDetailDTO,
+  SprintOverlapWarningDTO,
+  SprintSummaryDTO,
+  SprintTargetOptionDTO,
+  SprintTaskStatsDTO,
+} from "./sprint.types";
 
-export interface SprintTaskStatsDTO {
-  totalTasks: number;
-  todoCount: number;
-  inProgressCount: number;
-  reviewCount: number;
-  doneCount: number;
-  remainingTaskCount: number;
-  overdueCount: number;
-  progressPercent: number;
-  tasksWithEstimateCount: number;
-  totalEstimateHours: number;
-  completedEstimateHours: number;
-  remainingEstimateHours: number;
-}
-
-export interface SprintOverlapWarningDTO {
-  id: string;
-  name: string;
-  status: SprintStatus;
-  startDate: Date;
-  endDate: Date;
-}
-
-export interface SprintTargetOptionDTO {
-  id: string;
-  name: string;
-  status: SprintStatus;
-  startDate: Date;
-  endDate: Date;
-}
-
-export interface SprintActivityItemDTO {
-  id: string;
-  action: string;
-  description: string | null;
-  actorName: string | null;
-  createdAt: Date;
-}
-
-export interface SprintSummaryDTO {
-  id: string;
-  projectId: string;
-  createdById: string;
-  createdBy: {
-    id: string;
-    fullName: string;
-    email: string;
-  };
-  name: string;
-  goal: string | null;
-  startDate: Date;
-  endDate: Date;
-  status: SprintStatus;
-  activatedAt: Date | null;
-  completedAt: Date | null;
-  cancelledAt: Date | null;
-  isHidden?: boolean;
-  createdAt: Date;
-  updatedAt: Date;
-  taskStats: SprintTaskStatsDTO;
-}
-
-export interface SprintDetailDTO extends SprintSummaryDTO {
-  project: {
-    id: string;
-    name: string;
-    status: ProjectStatus;
-    leaderId: string;
-  };
-  tasks: TaskSummaryDTO[];
-  activities: SprintActivityItemDTO[];
-}
-
-export interface SprintCompletionPreviewDTO {
-  sprint: SprintSummaryDTO;
-  project: {
-    id: string;
-    name: string;
-    status: ProjectStatus;
-  };
-  doneTasksCount: number;
-  unfinishedTasks: TaskSummaryDTO[];
-  availableTargetSprints: SprintTargetOptionDTO[];
-}
+export type {
+  SprintActivityItemDTO,
+  SprintCompletionPreviewDTO,
+  SprintDetailDTO,
+  SprintOverlapWarningDTO,
+  SprintSummaryDTO,
+  SprintTargetOptionDTO,
+  SprintTaskStatsDTO,
+} from "./sprint.types";
 
 function roundHours(value: number): number {
   return Math.round(value * 100) / 100;
@@ -275,6 +198,25 @@ export const sprintRepository = {
     });
 
     return rows.map((row) => mapSprintSummary(row, now));
+  },
+
+  async findFilterOptionsByProject(
+    projectId: string,
+    includeHidden = false,
+    tx: Prisma.TransactionClient = prisma
+  ): Promise<Array<{ id: string; name: string; status: SprintStatus }>> {
+    return tx.sprint.findMany({
+      where: {
+        projectId,
+        ...(includeHidden ? {} : VISIBLE_SPRINT_WHERE),
+      },
+      select: {
+        id: true,
+        name: true,
+        status: true,
+      },
+      orderBy: [{ startDate: "desc" }],
+    });
   },
 
   async findSummaryById(

@@ -12,8 +12,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import type { TaskHistoryItemDTO } from "@/modules/tasks/task-history.repository";
-import type { TaskReviewDTO } from "@/modules/tasks/task.repository";
+import type { TaskHistoryItemDTO, TaskReviewDTO } from "@/modules/tasks/task.types";
 
 function formatDateTimeVi(value: Date | string): string {
   const date = typeof value === "string" ? new Date(value) : value;
@@ -220,7 +219,10 @@ export function TaskHistoryTimeline({
                   const isExpanded = Boolean(expandedIds[item.id]);
 
                   return (
-                    <li key={item.id} className="rounded-lg border border-border px-3.5 py-3 text-sm">
+                    <li
+                      key={item.id}
+                      className="rounded-lg border border-border px-3.5 py-3 text-sm"
+                    >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
                           <Badge variant="secondary">
@@ -273,7 +275,9 @@ export function TaskHistoryTimeline({
                               key={row.key}
                               className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5"
                             >
-                              <span className="font-medium text-muted-foreground">{row.label}:</span>
+                              <span className="font-medium text-muted-foreground">
+                                {row.label}:
+                              </span>
                               {row.oldDisplay !== undefined && row.newDisplay !== undefined ? (
                                 <span className="break-words text-foreground">
                                   <span className="text-muted-foreground">{row.oldDisplay}</span>

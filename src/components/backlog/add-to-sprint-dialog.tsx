@@ -30,9 +30,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { assignTasksToSprintAction } from "@/modules/sprints/sprint.actions";
-import type { SprintTargetOptionDTO } from "@/modules/sprints/sprint.repository";
+import type { SprintTargetOptionDTO } from "@/modules/sprints/sprint.types";
 import { formatSprintDateYmd } from "@/modules/sprints/sprint.schema";
-import type { TaskSummaryDTO } from "@/modules/tasks/task.repository";
+import type { TaskSummaryDTO } from "@/modules/tasks/task.types";
 
 interface AddToSprintDialogProps {
   open: boolean;

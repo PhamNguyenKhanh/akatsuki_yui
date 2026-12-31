@@ -9,9 +9,9 @@ import { Button } from "@/components/ui/button";
 import { isAppError } from "@/lib/errors";
 import { PERMISSIONS } from "@/modules/authorization/constants";
 import { requirePermissionOrRedirect } from "@/modules/authorization/require-auth";
-import { projectTemplateRepository } from "@/modules/project-templates/template.repository";
+import { listActiveTemplateOptionsService } from "@/modules/project-templates/template.service";
 import { isWorkspaceAdmin } from "@/modules/projects/project.access";
-import type { ProjectDTO } from "@/modules/projects/project.repository";
+import type { ProjectDTO } from "@/modules/projects/project.types";
 import {
   getProjectDetailService,
   listProjectUserCandidatesService,
@@ -46,7 +46,7 @@ export default async function EditProjectPage({ params }: EditProjectPageProps) 
   }
 
   const [templates, fetchedInstructorOptions] = await Promise.all([
-    projectTemplateRepository.findActiveOptions(),
+    listActiveTemplateOptionsService(actor),
     listProjectUserCandidatesService(actor, { kind: "instructor", projectId: project.id }),
   ]);
 
@@ -81,8 +81,8 @@ export default async function EditProjectPage({ params }: EditProjectPageProps) 
         <Alert variant="destructive">
           <AlertTitle>Project đang ở trạng thái ARCHIVED</AlertTitle>
           <AlertDescription>
-            Theo quy định, Project đã Archive không được phép chỉnh sửa thông tin. Chỉ
-            Admin mới có thể khôi phục Project từ trang chi tiết trước khi cập nhật.
+            Theo quy định, Project đã Archive không được phép chỉnh sửa thông tin. Chỉ Admin mới có
+            thể khôi phục Project từ trang chi tiết trước khi cập nhật.
           </AlertDescription>
         </Alert>
       ) : (

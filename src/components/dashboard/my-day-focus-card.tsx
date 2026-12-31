@@ -132,7 +132,10 @@ export function MyDayFocusCard({ focus }: { focus: MyDayFocusDTO }) {
               <AtSign className="h-3.5 w-3.5 text-blue-600" />
               <span>@Mention chưa đọc ({focus.unreadMentions.length})</span>
             </h3>
-            <Link href="/notifications" className="text-[11px] font-medium text-primary hover:underline">
+            <Link
+              href="/notifications"
+              className="text-[11px] font-medium text-primary hover:underline"
+            >
               Xem tất cả →
             </Link>
           </div>

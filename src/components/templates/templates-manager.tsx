@@ -35,7 +35,7 @@ import {
   deleteProjectTemplateAction,
   updateProjectTemplateAction,
 } from "@/modules/project-templates/template.actions";
-import type { ProjectTemplateDTO } from "@/modules/project-templates/template.repository";
+import type { ProjectTemplateDTO } from "@/modules/project-templates/template.types";
 
 function parseConfigurationText(rawText: string):
   | {

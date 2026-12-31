@@ -38,8 +38,7 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">Quản lý Project</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-        </p>
+        <p className="mt-1 text-sm text-muted-foreground"></p>
       </div>
 
       <ProjectListClient

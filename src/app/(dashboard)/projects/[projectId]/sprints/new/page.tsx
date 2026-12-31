@@ -10,7 +10,7 @@ import { isAppError } from "@/lib/errors";
 import { PERMISSIONS } from "@/modules/authorization/constants";
 import { requirePermissionOrRedirect } from "@/modules/authorization/require-auth";
 import { isWorkspaceAdmin } from "@/modules/projects/project.access";
-import type { ProjectDTO } from "@/modules/projects/project.repository";
+import type { ProjectDTO } from "@/modules/projects/project.types";
 import { getProjectDetailService } from "@/modules/projects/project.service";
 
 export const metadata: Metadata = {
@@ -64,8 +64,8 @@ export default async function NewSprintPage({ params }: NewSprintPageProps) {
         <Alert variant="destructive">
           <AlertTitle>Project đang ở trạng thái ARCHIVED</AlertTitle>
           <AlertDescription>
-            Theo quy định, không thể tạo Sprint mới trong Project đã Archive. Admin cần
-            khôi phục Project trước khi lập kế hoạch Sprint mới.
+            Theo quy định, không thể tạo Sprint mới trong Project đã Archive. Admin cần khôi phục
+            Project trước khi lập kế hoạch Sprint mới.
           </AlertDescription>
         </Alert>
       ) : (

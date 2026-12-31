@@ -14,9 +14,9 @@ import { requirePermissionOrRedirect } from "@/modules/authorization/require-aut
 import { isAssignableProjectRole } from "@/modules/project-members/member.schema";
 import { listProjectMembersService } from "@/modules/project-members/member.service";
 import { isWorkspaceAdmin } from "@/modules/projects/project.access";
-import type { ProjectDTO } from "@/modules/projects/project.repository";
+import type { ProjectDTO } from "@/modules/projects/project.types";
 import { getProjectDetailService } from "@/modules/projects/project.service";
-import { getProjectMemberWorkloads } from "@/modules/tasks/task.repository";
+import { getProjectMemberWorkloadsService } from "@/modules/tasks/task-assignment.service";
 
 export const metadata: Metadata = {
   title: "Tạo Task mới",
@@ -54,7 +54,9 @@ export default async function NewTaskPage({ params, searchParams }: NewTaskPageP
   const [members, workloads] = hasPermission(actor, PERMISSIONS.PROJECT_READ)
     ? await Promise.all([
         listProjectMembersService(actor, project.id, { includeHistory: false }),
-        getProjectMemberWorkloads(project.id),
+        hasPermission(actor, PERMISSIONS.TASK_READ)
+          ? getProjectMemberWorkloadsService(actor, project.id)
+          : Promise.resolve(new Map()),
       ])
     : [[], new Map()];
 
@@ -94,8 +96,8 @@ export default async function NewTaskPage({ params, searchParams }: NewTaskPageP
         <Alert variant="destructive">
           <AlertTitle>Project đang ở trạng thái ARCHIVED</AlertTitle>
           <AlertDescription>
-            Theo quy định, không thể tạo Task mới trong Project đã Archive. Admin cần
-            khôi phục Project về CREATED hoặc ACTIVE trước.
+            Theo quy định, không thể tạo Task mới trong Project đã Archive. Admin cần khôi phục
+            Project về CREATED hoặc ACTIVE trước.
           </AlertDescription>
         </Alert>
       ) : (

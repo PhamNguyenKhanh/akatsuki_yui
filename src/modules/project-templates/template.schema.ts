@@ -19,9 +19,12 @@ const MAX_TEMPLATE_CONFIG_BYTES = 16 * 1024;
 
 const templateConfigurationRecordSchema = z
   .record(z.string(), z.unknown())
-  .refine((value) => Buffer.byteLength(JSON.stringify(value), "utf8") <= MAX_TEMPLATE_CONFIG_BYTES, {
-    message: "Cấu hình JSON của Template không được vượt quá 16 KB.",
-  });
+  .refine(
+    (value) => Buffer.byteLength(JSON.stringify(value), "utf8") <= MAX_TEMPLATE_CONFIG_BYTES,
+    {
+      message: "Cấu hình JSON của Template không được vượt quá 16 KB.",
+    }
+  );
 
 const templateConfigurationSchema = templateConfigurationRecordSchema
   .nullable()

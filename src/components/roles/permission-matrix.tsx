@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/table";
 import { ROLES, type PermissionCode } from "@/modules/authorization/constants";
 import { toggleRolePermissionAction } from "@/modules/roles/role.actions";
-import type { PermissionMatrixDTO } from "@/modules/roles/role.repository";
+import type { PermissionMatrixDTO } from "@/modules/roles/role.types";
 
 const CATEGORY_LABELS: Record<string, string> = {
   account: "Tài khoản",

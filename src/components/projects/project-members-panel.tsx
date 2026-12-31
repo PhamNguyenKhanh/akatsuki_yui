@@ -46,9 +46,9 @@ import {
   changeProjectLeaderAction,
   removeProjectMemberAction,
 } from "@/modules/project-members/member.actions";
-import type { ProjectMemberDTO } from "@/modules/project-members/member.repository";
+import type { ProjectMemberDTO } from "@/modules/project-members/member.types";
 import { useProjectCandidateSearch } from "@/lib/use-project-candidate-search";
-import type { ProjectCandidateUserDTO } from "@/modules/projects/project.repository";
+import type { ProjectCandidateUserDTO } from "@/modules/projects/project.types";
 
 function formatDateTime(isoString: string): string {
   return new Intl.DateTimeFormat("vi-VN", {
@@ -195,8 +195,7 @@ export function ProjectMembersPanel({
           <CardTitle className="text-lg">
             Thành viên Project ({activeMembers.length} đang tham gia)
           </CardTitle>
-          <CardDescription>
-          </CardDescription>
+          <CardDescription></CardDescription>
         </div>
         {historyMembers.length > 0 && (
           <Button
@@ -307,7 +306,9 @@ export function ProjectMembersPanel({
                   </Label>
                   <Select
                     value={selectedRole}
-                    onValueChange={(v) => setSelectedRole(v as "MEMBER" | "INSTRUCTOR" | "REVIEWER")}
+                    onValueChange={(v) =>
+                      setSelectedRole(v as "MEMBER" | "INSTRUCTOR" | "REVIEWER")
+                    }
                   >
                     <SelectTrigger id="add-member-role">
                       <SelectValue />
@@ -471,8 +472,9 @@ export function ProjectMembersPanel({
                                 </AlertDialogTitle>
                                 <AlertDialogDescription>
                                   Thành viên sẽ ngừng tham gia từ thời điểm hiện tại nhưng toàn bộ
-                                  lịch sử tham gia và đóng góp vẫn được bảo lưu. Nếu thành viên còn Task đang phụ trách, thao tác sẽ bị
-                                  từ chối cho đến khi bạn phân công lại.
+                                  lịch sử tham gia và đóng góp vẫn được bảo lưu. Nếu thành viên còn
+                                  Task đang phụ trách, thao tác sẽ bị từ chối cho đến khi bạn phân
+                                  công lại.
                                 </AlertDialogDescription>
                               </AlertDialogHeader>
                               <AlertDialogFooter>

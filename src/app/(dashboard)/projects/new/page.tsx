@@ -5,7 +5,7 @@ import { ProjectForm } from "@/components/projects/project-form";
 import { Button } from "@/components/ui/button";
 import { PERMISSIONS, ROLES } from "@/modules/authorization/constants";
 import { requirePermissionOrRedirect } from "@/modules/authorization/require-auth";
-import { projectTemplateRepository } from "@/modules/project-templates/template.repository";
+import { listActiveTemplateOptionsService } from "@/modules/project-templates/template.service";
 import { listProjectUserCandidatesService } from "@/modules/projects/project.service";
 
 export const metadata: Metadata = {
@@ -17,7 +17,7 @@ export default async function NewProjectPage() {
   const isAdmin = actor.roles.includes(ROLES.ADMIN);
 
   const [templates, instructorOptions, leaderOptions, memberOptions] = await Promise.all([
-    projectTemplateRepository.findActiveOptions(),
+    listActiveTemplateOptionsService(actor),
     listProjectUserCandidatesService(actor, { kind: "instructor" }),
     isAdmin ? listProjectUserCandidatesService(actor, { kind: "leader" }) : Promise.resolve([]),
     listProjectUserCandidatesService(actor, { kind: "member" }),

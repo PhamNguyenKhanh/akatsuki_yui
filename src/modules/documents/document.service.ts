@@ -36,7 +36,7 @@ import {
   assertProjectReadAccess,
   isWorkspaceAdmin,
   parseProjectId,
-} from "@/modules/projects/project.access";
+} from "@/modules/authorization/project-access";
 import type { AuthContext } from "@/types/auth";
 
 export async function listProjectDocumentsService(

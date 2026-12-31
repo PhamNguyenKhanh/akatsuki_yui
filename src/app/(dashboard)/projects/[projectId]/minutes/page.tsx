@@ -9,7 +9,7 @@ import { isAppError } from "@/lib/errors";
 import { PERMISSIONS } from "@/modules/authorization/constants";
 import { requirePermissionOrRedirect } from "@/modules/authorization/require-auth";
 import { getProjectMinutesBundleService } from "@/modules/minutes/minutes.service";
-import type { ProjectDTO } from "@/modules/projects/project.repository";
+import type { ProjectDTO } from "@/modules/projects/project.types";
 import { getProjectDetailService } from "@/modules/projects/project.service";
 
 export const metadata: Metadata = {
@@ -29,9 +29,7 @@ export default async function ProjectMinutesPage({
   const { projectId } = await params;
   const resolvedSearchParams = await searchParams;
   const initialMeetingId =
-    typeof resolvedSearchParams.meetingId === "string"
-      ? resolvedSearchParams.meetingId
-      : undefined;
+    typeof resolvedSearchParams.meetingId === "string" ? resolvedSearchParams.meetingId : undefined;
 
   let project: ProjectDTO;
   try {

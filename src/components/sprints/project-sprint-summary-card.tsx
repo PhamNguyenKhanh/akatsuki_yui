@@ -4,7 +4,7 @@ import { ArrowRight, Calendar, Kanban, Layers, Plus } from "lucide-react";
 import { SprintStatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import type { SprintSummaryDTO } from "@/modules/sprints/sprint.repository";
+import type { SprintSummaryDTO } from "@/modules/sprints/sprint.types";
 import { formatSprintDateYmd } from "@/modules/sprints/sprint.schema";
 
 function formatShortRange(startDate: Date, endDate: Date): string {

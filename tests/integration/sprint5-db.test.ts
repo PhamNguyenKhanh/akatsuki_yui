@@ -12,6 +12,7 @@ import {
 } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/prisma";
+import { RATE_LIMIT_SCOPES } from "@/lib/rate-limit";
 import { registerAccount } from "@/modules/auth/auth.service";
 import { PERMISSIONS, ROLES } from "@/modules/authorization/constants";
 import { loadTrustedAuthContext } from "@/modules/authorization/policy.service";
@@ -73,6 +74,9 @@ describe("Sprint 5 PostgreSQL Integration Tests — Documents, Notifications, Re
 
   beforeAll(async () => {
     await prisma.smtpQuotaAttempt.deleteMany({});
+    await prisma.rateLimitEvent.deleteMany({
+      where: { scope: RATE_LIMIT_SCOPES.AUTH_REGISTER_IP },
+    });
     const existingActive = await prisma.project.findFirst({
       where: { status: ProjectStatus.ACTIVE },
       select: { id: true },
@@ -114,6 +118,9 @@ describe("Sprint 5 PostgreSQL Integration Tests — Documents, Notifications, Re
   });
 
   afterAll(async () => {
+    await prisma.rateLimitEvent.deleteMany({
+      where: { scope: RATE_LIMIT_SCOPES.AUTH_REGISTER_IP },
+    });
     if (createdProjectIds.length > 0) {
       await prisma.document.deleteMany({
         where: { projectId: { in: createdProjectIds } },

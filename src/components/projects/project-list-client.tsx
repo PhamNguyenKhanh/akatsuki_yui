@@ -24,7 +24,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { ProjectDTO } from "@/modules/projects/project.repository";
+import type { ProjectDTO } from "@/modules/projects/project.types";
 
 const ALL_VALUE = "__ALL__";
 

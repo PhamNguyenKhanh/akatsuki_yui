@@ -3,7 +3,7 @@
 import * as React from "react";
 import { CheckSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { TaskSubtaskStatsDTO } from "@/modules/tasks/task.repository";
+import type { TaskSubtaskStatsDTO } from "@/modules/tasks/task.types";
 
 interface SubtaskProgressBadgeProps {
   stats?: TaskSubtaskStatsDTO | null;

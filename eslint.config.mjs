@@ -26,6 +26,35 @@ const eslintConfig = [
     },
   },
   {
+    files: ["src/app/**/*.{ts,tsx}", "src/components/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/lib/prisma", "@/lib/prisma.*", "**/lib/prisma", "**/lib/prisma.*"],
+              message:
+                "App Router pages, API routes, and UI components must not import Prisma directly. Call a domain service instead.",
+            },
+            {
+              group: [
+                "@/modules/**/*.repository",
+                "@/modules/**/*.repository.*",
+                "../**/*.repository",
+                "../**/*.repository.*",
+                "./*.repository",
+                "./*.repository.*",
+              ],
+              message:
+                "App Router pages, API routes, and UI components must not import repository files (even types). Import DTOs from *.types.ts and logic from *.service.ts / *.actions.ts.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     ignores: [
       ".next/**",
       "out/**",

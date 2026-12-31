@@ -12,7 +12,7 @@ import {
   assertProjectLeaderAccess,
   assertProjectReadAccess,
   isWorkspaceAdmin,
-} from "@/modules/projects/project.access";
+} from "@/modules/authorization/project-access";
 import { isTaskEffectivelyHidden } from "@/modules/tasks/visibility";
 import type { AuthContext } from "@/types/auth";
 
@@ -110,6 +110,44 @@ export function isProjectReviewerOrLeaderOrAdmin(
 ): boolean {
   if (isProjectLeaderOrAdmin(actor, project)) return true;
   return project.members.some((member) => member.projectRole === ProjectMemberRole.REVIEWER);
+}
+
+/**
+ * Read-only capability helper matching `assertTaskReviewAccess`:
+ * returns true if actor is Workspace Admin, Project Leader (by `leaderId` or active membership),
+ * or holds an active `REVIEWER` membership in the Project.
+ */
+export async function canActorReviewProjectTask(
+  actor: AuthContext,
+  projectId: string,
+  leaderId?: string,
+  tx: Prisma.TransactionClient = prisma
+): Promise<boolean> {
+  if (isWorkspaceAdmin(actor) || (leaderId !== undefined && leaderId === actor.userId)) {
+    return true;
+  }
+
+  const project = await tx.project.findUnique({
+    where: { id: projectId },
+    select: {
+      leaderId: true,
+      members: {
+        where: {
+          userId: actor.userId,
+          leftAt: null,
+        },
+        select: {
+          projectRole: true,
+        },
+      },
+    },
+  });
+
+  if (!project) {
+    return false;
+  }
+
+  return isProjectReviewerOrLeaderOrAdmin(actor, project);
 }
 
 export async function isActiveTaskAssignee(

@@ -22,7 +22,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { formatHcmYmd } from "@/lib/timezone";
 import { createTaskAction, updateTaskAction } from "@/modules/tasks/task.actions";
-import type { TaskDetailDTO } from "@/modules/tasks/task.repository";
+import type { TaskDetailDTO } from "@/modules/tasks/task.types";
 import { createTaskSchema, updateTaskSchema } from "@/modules/tasks/task.schema";
 
 function toDateInputValue(value: Date | string | null | undefined): string {

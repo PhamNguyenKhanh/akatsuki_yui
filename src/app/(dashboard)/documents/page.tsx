@@ -25,9 +25,7 @@ interface GlobalDocumentsPageProps {
   searchParams?: Promise<RawSearchParams>;
 }
 
-export default async function GlobalDocumentsPage({
-  searchParams,
-}: GlobalDocumentsPageProps = {}) {
+export default async function GlobalDocumentsPage({ searchParams }: GlobalDocumentsPageProps = {}) {
   const actor = await requirePermissionOrRedirect(PERMISSIONS.DOCUMENT_READ);
   const resolvedSearchParams = (await searchParams) ?? {};
 

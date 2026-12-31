@@ -6,7 +6,6 @@ import {
   ProjectMemberRole,
   ProjectStatus,
   SprintStatus,
-  TaskHistoryAction,
   TaskStatus,
   UserStatus,
   type Prisma,
@@ -38,13 +37,17 @@ import {
   type TeamStreakDTO,
 } from "@/modules/gamification/gamification.engine";
 import {
+  gamificationRepository,
+  type TeamKudosRecord,
+} from "@/modules/gamification/gamification.repository";
+import {
   createKudosSchema,
   equipBadgeSchema,
   type CreateKudosInput,
   type EquipBadgeInput,
 } from "@/modules/gamification/gamification.schema";
 import { createNotificationsInTransaction } from "@/modules/notifications/notification.service";
-import { assertProjectReadAccess, parseProjectId } from "@/modules/projects/project.access";
+import { assertProjectReadAccess, parseProjectId } from "@/modules/authorization/project-access";
 import type { AuthContext } from "@/types/auth";
 
 export interface KudosRecipientOptionDTO {
@@ -150,42 +153,7 @@ export interface MyGamificationProfileDTO {
   sentKudosCount: number;
 }
 
-const kudosSelect = {
-  id: true,
-  projectId: true,
-  taskId: true,
-  sticker: true,
-  message: true,
-  createdAt: true,
-  project: {
-    select: {
-      name: true,
-    },
-  },
-  task: {
-    select: {
-      title: true,
-    },
-  },
-  sender: {
-    select: {
-      id: true,
-      fullName: true,
-      equippedBadgeCode: true,
-    },
-  },
-  recipient: {
-    select: {
-      id: true,
-      fullName: true,
-      equippedBadgeCode: true,
-    },
-  },
-} satisfies Prisma.TeamKudosSelect;
-
-function mapKudosRow(
-  row: Prisma.TeamKudosGetPayload<{ select: typeof kudosSelect }>
-): TeamKudosDTO {
+function mapKudosRow(row: TeamKudosRecord): TeamKudosDTO {
   return {
     id: row.id,
     projectId: row.projectId,
@@ -237,49 +205,8 @@ async function loadProjectParticipants(
   kudosRecipients: KudosRecipientOptionDTO[];
 }> {
   const [project, memberships] = await Promise.all([
-    tx.project.findUnique({
-      where: { id: projectId },
-      select: {
-        id: true,
-        leaderId: true,
-        instructorId: true,
-        leader: {
-          select: {
-            id: true,
-            fullName: true,
-            equippedBadgeCode: true,
-            status: true,
-            userRoles: { select: { role: { select: { name: true } } } },
-          },
-        },
-        instructor: {
-          select: {
-            id: true,
-            fullName: true,
-            equippedBadgeCode: true,
-            status: true,
-            userRoles: { select: { role: { select: { name: true } } } },
-          },
-        },
-      },
-    }),
-    tx.projectMember.findMany({
-      where: { projectId },
-      select: {
-        userId: true,
-        projectRole: true,
-        leftAt: true,
-        user: {
-          select: {
-            id: true,
-            fullName: true,
-            equippedBadgeCode: true,
-            status: true,
-            userRoles: { select: { role: { select: { name: true } } } },
-          },
-        },
-      },
-    }),
+    gamificationRepository.findProjectParticipantSource(projectId, tx),
+    gamificationRepository.findProjectMembershipsForParticipants(projectId, tx),
   ]);
 
   const participants = new Map<string, EngineParticipant>();
@@ -401,72 +328,17 @@ async function computeBadgesForScope(
 }> {
   const { participants, kudosRecipients } = await loadProjectParticipants(projectId, tx);
 
-  const taskWhere: Prisma.TaskWhereInput = sprintId ? { projectId, sprintId } : { projectId };
-
-  const tasks = await tx.task.findMany({
-    where: taskWhere,
-    select: {
-      id: true,
-      title: true,
-      status: true,
-      priority: true,
-      deadline: true,
-      completedAt: true,
-      estimateHours: true,
-      assignees: {
-        select: {
-          userId: true,
-          removedAt: true,
-        },
-      },
-    },
-  });
+  const tasks = await gamificationRepository.findTasksForBadgeScope({ projectId, sprintId }, tx);
 
   const taskIds = tasks.map((t) => t.id);
 
   const [histories, reviews, comments, subtasks] =
     taskIds.length > 0
       ? await Promise.all([
-          tx.taskHistory.findMany({
-            where: {
-              taskId: { in: taskIds },
-              action: {
-                in: [TaskHistoryAction.REVIEW_SUBMITTED, TaskHistoryAction.PROGRESS_UPDATED],
-              },
-            },
-            select: {
-              taskId: true,
-              actorId: true,
-              action: true,
-              createdAt: true,
-            },
-          }),
-          tx.taskReview.findMany({
-            where: { taskId: { in: taskIds } },
-            select: {
-              taskId: true,
-              reviewerId: true,
-              submittedById: true,
-              decision: true,
-              reviewedAt: true,
-            },
-          }),
-          tx.taskComment.findMany({
-            where: { taskId: { in: taskIds } },
-            select: {
-              taskId: true,
-              authorId: true,
-            },
-          }),
-          tx.taskSubtask.findMany({
-            where: { taskId: { in: taskIds } },
-            select: {
-              taskId: true,
-              createdById: true,
-              completedById: true,
-              isCompleted: true,
-            },
-          }),
+          gamificationRepository.findTaskHistoriesForBadges(taskIds, tx),
+          gamificationRepository.findTaskReviewsForBadges(taskIds, tx),
+          gamificationRepository.findTaskCommentsForBadges(taskIds, tx),
+          gamificationRepository.findTaskSubtasksForBadges(taskIds, tx),
         ])
       : [[], [], [], []];
 
@@ -488,15 +360,7 @@ async function computeBadgesForScope(
 
   const missingUserIds = Array.from(referencedUserIds).filter((uid) => !participants.has(uid));
   if (missingUserIds.length > 0) {
-    const extraUsers = await tx.user.findMany({
-      where: { id: { in: missingUserIds } },
-      select: {
-        id: true,
-        fullName: true,
-        equippedBadgeCode: true,
-        userRoles: { select: { role: { select: { name: true } } } },
-      },
-    });
+    const extraUsers = await gamificationRepository.findExtraUsersForBadges(missingUserIds, tx);
     for (const u of extraUsers) {
       const roleNames = u.userRoles.map((ur) => ur.role.name);
       participants.set(u.id, {
@@ -632,10 +496,7 @@ export async function finalizeSprintBadgesInTransaction(
     return 0;
   }
 
-  const result = await txUserBadge.createMany({
-    data: rowsToInsert,
-    skipDuplicates: true,
-  });
+  const result = await gamificationRepository.createUserBadgesMany(rowsToInsert, tx);
 
   return result.count;
 }
@@ -664,62 +525,27 @@ export async function getProjectGamificationOverviewService(
     kudosSentTodayCount,
     scopeResult,
   ] = await Promise.all([
-    prisma.task.findMany({
-      where: {
-        projectId: validProjectId,
-        status: TaskStatus.DONE,
-        completedAt: { gte: oneYearAgo },
-      },
-      select: {
-        completedAt: true,
-        assignees: {
-          where: { removedAt: null },
-          select: { userId: true },
-        },
-      },
+    gamificationRepository.findProjectDoneTasksSince({
+      projectId: validProjectId,
+      since: oneYearAgo,
     }),
-    prisma.taskHistory.findMany({
-      where: {
-        task: { projectId: validProjectId },
-        action: {
-          in: [TaskHistoryAction.REVIEW_SUBMITTED, TaskHistoryAction.REVIEW_APPROVED],
-        },
-        createdAt: { gte: oneYearAgo },
-      },
-      select: { createdAt: true, actorId: true },
+    gamificationRepository.findProjectStreakHistoriesSince({
+      projectId: validProjectId,
+      since: oneYearAgo,
     }),
-    prisma.taskSubtask.findMany({
-      where: {
-        task: { projectId: validProjectId },
-        isCompleted: true,
-        OR: [
-          { completedAt: { gte: oneYearAgo } },
-          { completedAt: null, updatedAt: { gte: oneYearAgo } },
-        ],
-      },
-      select: { completedAt: true, updatedAt: true, completedById: true },
+    gamificationRepository.findProjectCompletedSubtasksSince({
+      projectId: validProjectId,
+      since: oneYearAgo,
     }),
-    prisma.sprint.findFirst({
-      where: { projectId: validProjectId, status: SprintStatus.ACTIVE },
-      select: {
-        id: true,
-        name: true,
-        tasks: {
-          select: { status: true },
-        },
-      },
-    }),
-    prisma.teamKudos.findMany({
-      where: { projectId: validProjectId },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    gamificationRepository.findActiveSprintWithTaskStatuses(validProjectId),
+    gamificationRepository.findProjectKudos({
+      projectId: validProjectId,
       take: 8,
-      select: kudosSelect,
     }),
-    prisma.teamKudos.count({
-      where: {
-        senderId: actor.userId,
-        createdAt: { gte: todayStart, lte: todayEnd },
-      },
+    gamificationRepository.countKudosSentInRange({
+      senderId: actor.userId,
+      start: todayStart,
+      end: todayEnd,
     }),
     computeBadgesForScope(validProjectId, null),
   ]);
@@ -805,18 +631,9 @@ export async function getSprintWrappedService(
 
   const project = await assertProjectReadAccess(actor, validProjectId);
 
-  const sprint = await prisma.sprint.findFirst({
-    where: { id: validSprintId, projectId: validProjectId },
-    select: {
-      id: true,
-      name: true,
-      goal: true,
-      status: true,
-      startDate: true,
-      endDate: true,
-      activatedAt: true,
-      completedAt: true,
-    },
+  const sprint = await gamificationRepository.findSprintInProject({
+    sprintId: validSprintId,
+    projectId: validProjectId,
   });
 
   if (!sprint) {
@@ -844,34 +661,15 @@ export async function getSprintWrappedService(
   };
 
   const [kudosCount, kudosRows] = await Promise.all([
-    prisma.teamKudos.count({ where: kudosWhere }),
-    prisma.teamKudos.findMany({
-      where: kudosWhere,
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: 6,
-      select: kudosSelect,
-    }),
+    gamificationRepository.countKudosByWhere(kudosWhere),
+    gamificationRepository.findKudosByWhere({ where: kudosWhere, take: 6 }),
   ]);
 
   let finalBadges: ComputedBadgeSlotDTO[] = scopeResult.badges;
   const isFinalized = sprint.status === SprintStatus.COMPLETED;
 
   if (isFinalized) {
-    let persisted = await prisma.userBadge.findMany({
-      where: { sprintId: sprint.id },
-      select: {
-        badgeCode: true,
-        metricSummary: true,
-        metricValue: true,
-        user: {
-          select: {
-            id: true,
-            fullName: true,
-            equippedBadgeCode: true,
-          },
-        },
-      },
-    });
+    let persisted = await gamificationRepository.findPersistedSprintBadges(sprint.id);
 
     // Lazy idempotent backfill for Sprints completed before Gamification v1.2
     if (persisted.length === 0) {
@@ -889,25 +687,8 @@ export async function getSprintWrappedService(
         }
       }
       if (rowsToInsert.length > 0) {
-        await prisma.userBadge.createMany({
-          data: rowsToInsert,
-          skipDuplicates: true,
-        });
-        persisted = await prisma.userBadge.findMany({
-          where: { sprintId: sprint.id },
-          select: {
-            badgeCode: true,
-            metricSummary: true,
-            metricValue: true,
-            user: {
-              select: {
-                id: true,
-                fullName: true,
-                equippedBadgeCode: true,
-              },
-            },
-          },
-        });
+        await gamificationRepository.createUserBadgesMany(rowsToInsert);
+        persisted = await gamificationRepository.findPersistedSprintBadges(sprint.id);
       }
     }
 
@@ -987,11 +768,9 @@ export async function listProjectKudosService(
   await assertProjectReadAccess(actor, validProjectId);
 
   const safeLimit = Math.max(1, Math.min(50, Math.floor(limit)));
-  const rows = await prisma.teamKudos.findMany({
-    where: { projectId: validProjectId },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+  const rows = await gamificationRepository.findProjectKudos({
+    projectId: validProjectId,
     take: safeLimit,
-    select: kudosSelect,
   });
 
   return rows.map(mapKudosRow);
@@ -1050,19 +829,11 @@ export async function sendProjectKudosService(
 
     // Verify recipient is an ACTIVE user participating in this Project (leader or active non-instructor member)
     const [recipientUser, recipientMembership] = await Promise.all([
-      tx.user.findUnique({
-        where: { id: input.recipientId },
-        select: { id: true, fullName: true, status: true },
-      }),
-      tx.projectMember.findFirst({
-        where: {
-          projectId: validProjectId,
-          userId: input.recipientId,
-          leftAt: null,
-          projectRole: { not: ProjectMemberRole.INSTRUCTOR },
-        },
-        select: { id: true },
-      }),
+      gamificationRepository.findUserForKudosRecipient(input.recipientId, tx),
+      gamificationRepository.findEligibleRecipientMembership(
+        { projectId: validProjectId, userId: input.recipientId },
+        tx
+      ),
     ]);
 
     const isRecipientEligible =
@@ -1078,22 +849,20 @@ export async function sendProjectKudosService(
 
     let linkedTaskTitle: string | null = null;
     if (input.taskId) {
-      const task = await tx.task.findFirst({
-        where: { id: input.taskId, projectId: validProjectId },
-        select: { id: true, title: true },
-      });
+      const task = await gamificationRepository.findTaskInProjectForKudos(
+        { taskId: input.taskId, projectId: validProjectId },
+        tx
+      );
       if (!task) {
         throw notFoundError("Không tìm thấy Task gắn kèm trong Project này.");
       }
       linkedTaskTitle = task.title;
     }
 
-    const sentTodayCount = await tx.teamKudos.count({
-      where: {
-        senderId: actor.userId,
-        createdAt: { gte: todayStart, lte: todayEnd },
-      },
-    });
+    const sentTodayCount = await gamificationRepository.countKudosSentInRange(
+      { senderId: actor.userId, start: todayStart, end: todayEnd },
+      tx
+    );
 
     if (sentTodayCount >= KUDOS_DAILY_LIMIT_PER_USER) {
       throw conflictError(
@@ -1102,8 +871,8 @@ export async function sendProjectKudosService(
       );
     }
 
-    const kudosRow = await tx.teamKudos.create({
-      data: {
+    const kudosRow = await gamificationRepository.createKudos(
+      {
         projectId: validProjectId,
         taskId: input.taskId ?? null,
         senderId: actor.userId,
@@ -1111,8 +880,8 @@ export async function sendProjectKudosService(
         sticker: input.sticker as KudosSticker,
         message: input.message,
       },
-      select: kudosSelect,
-    });
+      tx
+    );
 
     const stickerDef = getKudosStickerDefinition(input.sticker);
     const targetUrl = input.taskId
@@ -1181,63 +950,18 @@ export async function getMyGamificationProfileService(
     personalHistoryRows,
     personalSubtaskRows,
   ] = await Promise.all([
-    prisma.user.findUnique({
-      where: { id: actor.userId },
-      select: { equippedBadgeCode: true },
+    gamificationRepository.findUserEquippedBadge(actor.userId),
+    gamificationRepository.findUserBadgesByUserId(actor.userId),
+    gamificationRepository.findReceivedKudos({ recipientId: actor.userId, take: 20 }),
+    gamificationRepository.countSentKudos(actor.userId),
+    gamificationRepository.findPersonalDoneTasksSince({ userId: actor.userId, since: oneYearAgo }),
+    gamificationRepository.findPersonalStreakHistoriesSince({
+      userId: actor.userId,
+      since: oneYearAgo,
     }),
-    prisma.userBadge.findMany({
-      where: { userId: actor.userId },
-      orderBy: [{ awardedAt: "desc" }],
-      select: {
-        id: true,
-        projectId: true,
-        sprintId: true,
-        badgeCode: true,
-        metricSummary: true,
-        awardedAt: true,
-        project: { select: { name: true } },
-        sprint: { select: { name: true } },
-      },
-    }),
-    prisma.teamKudos.findMany({
-      where: { recipientId: actor.userId },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: 20,
-      select: kudosSelect,
-    }),
-    prisma.teamKudos.count({
-      where: { senderId: actor.userId },
-    }),
-    prisma.task.findMany({
-      where: {
-        status: TaskStatus.DONE,
-        completedAt: { gte: oneYearAgo },
-        assignees: {
-          some: { userId: actor.userId, removedAt: null },
-        },
-      },
-      select: { completedAt: true },
-    }),
-    prisma.taskHistory.findMany({
-      where: {
-        actorId: actor.userId,
-        action: {
-          in: [TaskHistoryAction.REVIEW_SUBMITTED, TaskHistoryAction.REVIEW_APPROVED],
-        },
-        createdAt: { gte: oneYearAgo },
-      },
-      select: { createdAt: true },
-    }),
-    prisma.taskSubtask.findMany({
-      where: {
-        completedById: actor.userId,
-        isCompleted: true,
-        OR: [
-          { completedAt: { gte: oneYearAgo } },
-          { completedAt: null, updatedAt: { gte: oneYearAgo } },
-        ],
-      },
-      select: { completedAt: true, updatedAt: true },
+    gamificationRepository.findPersonalCompletedSubtasksSince({
+      userId: actor.userId,
+      since: oneYearAgo,
     }),
   ]);
 
@@ -1309,12 +1033,9 @@ export async function updateEquippedBadgeService(
   const nextCode = parsed.data.badgeCode;
 
   if (nextCode !== null) {
-    const earned = await prisma.userBadge.findFirst({
-      where: {
-        userId: actor.userId,
-        badgeCode: nextCode as GamificationBadgeCode,
-      },
-      select: { id: true },
+    const earned = await gamificationRepository.findEarnedUserBadge({
+      userId: actor.userId,
+      badgeCode: nextCode as GamificationBadgeCode,
     });
 
     if (!earned) {
@@ -1324,12 +1045,9 @@ export async function updateEquippedBadgeService(
     }
   }
 
-  const updated = await prisma.user.update({
-    where: { id: actor.userId },
-    data: {
-      equippedBadgeCode: nextCode ? (nextCode as GamificationBadgeCode) : null,
-    },
-    select: { equippedBadgeCode: true },
+  const updated = await gamificationRepository.updateUserEquippedBadge({
+    userId: actor.userId,
+    equippedBadgeCode: nextCode ? (nextCode as GamificationBadgeCode) : null,
   });
 
   return {

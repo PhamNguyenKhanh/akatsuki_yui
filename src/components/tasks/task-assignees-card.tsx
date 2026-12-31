@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { syncTaskAssigneesAction } from "@/modules/tasks/task.actions";
-import type { TaskAssigneeDTO } from "@/modules/tasks/task.repository";
+import type { TaskAssigneeDTO } from "@/modules/tasks/task.types";
 
 interface TaskAssigneesCardProps {
   projectId: string;

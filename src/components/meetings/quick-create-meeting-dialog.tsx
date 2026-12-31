@@ -268,7 +268,9 @@ export function QuickCreateMeetingDialog({
                       {link.isDefault ? " (Mặc định)" : ""}
                     </SelectItem>
                   ))}
-                  <SelectItem value={CUSTOM_MEET_LINK_VALUE}>Nhập link Google Meet khác...</SelectItem>
+                  <SelectItem value={CUSTOM_MEET_LINK_VALUE}>
+                    Nhập link Google Meet khác...
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -289,7 +291,9 @@ export function QuickCreateMeetingDialog({
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label>Thành viên tham gia ({participantUserIds.length}/{eligibleMembers.length})</Label>
+                <Label>
+                  Thành viên tham gia ({participantUserIds.length}/{eligibleMembers.length})
+                </Label>
                 <div className="flex gap-2">
                   <button
                     type="button"

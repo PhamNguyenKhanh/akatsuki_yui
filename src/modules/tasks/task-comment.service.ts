@@ -12,7 +12,7 @@ import { uuidSchema } from "@/lib/validations/common";
 import { PERMISSIONS } from "@/modules/authorization/constants";
 import { assertPermission } from "@/modules/authorization/policy.service";
 import { createNotificationsInTransaction } from "@/modules/notifications/notification.service";
-import { isWorkspaceAdmin } from "@/modules/projects/project.access";
+import { isWorkspaceAdmin } from "@/modules/authorization/project-access";
 import {
   assertProjectNotArchivedForTaskMutation,
   assertTaskReadAccess,
@@ -71,7 +71,9 @@ function parseMentionedUserIdsJson(raw: Prisma.JsonValue | null): string[] {
   return raw.filter((item): item is string => typeof item === "string");
 }
 
-function mapTaskComment(row: Prisma.TaskCommentGetPayload<{ select: typeof taskCommentSelect }>): TaskCommentDTO {
+function mapTaskComment(
+  row: Prisma.TaskCommentGetPayload<{ select: typeof taskCommentSelect }>
+): TaskCommentDTO {
   return {
     id: row.id,
     taskId: row.taskId,
@@ -237,7 +239,11 @@ export async function createTaskCommentService(
   );
 
   await Promise.all([
-    triggerPusherEvent(getTaskCommentsChannel(validTaskId), PUSHER_EVENTS.TASK_COMMENT_CREATED, comment),
+    triggerPusherEvent(
+      getTaskCommentsChannel(validTaskId),
+      PUSHER_EVENTS.TASK_COMMENT_CREATED,
+      comment
+    ),
     ...notificationHandles.map((handle) => {
       const payload = notificationPayloadMap.get(handle.recipientUserId);
       return triggerPusherEvent(

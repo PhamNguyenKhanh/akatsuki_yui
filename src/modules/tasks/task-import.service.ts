@@ -5,7 +5,7 @@ import { badRequestError, conflictError, notFoundError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { PERMISSIONS } from "@/modules/authorization/constants";
 import { assertPermission } from "@/modules/authorization/policy.service";
-import { assertProjectLeaderAccess, parseProjectId } from "@/modules/projects/project.access";
+import { assertProjectLeaderAccess, parseProjectId } from "@/modules/authorization/project-access";
 import { assertProjectNotArchivedForTaskMutation } from "@/modules/tasks/task.access";
 import {
   taskHistoryRepository,

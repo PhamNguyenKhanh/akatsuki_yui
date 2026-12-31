@@ -48,23 +48,20 @@ export async function performCredentialsLogin(
 ): Promise<{ user: SafeUserDTO }> {
   const input = loginSchema.parse(rawInput);
 
-  await executeWithLoginRateLimit(
-    { email: input.email, headers: options?.headers },
-    async () => {
-      try {
-        await signIn("credentials", {
-          email: input.email,
-          password: input.password,
-          redirect: false,
-        });
-      } catch (error) {
-        if (error instanceof CredentialsSignin || error instanceof AuthError) {
-          throw mapAuthErrorCodeToAppError(extractCredentialsErrorCode(error));
-        }
-        throw error;
+  await executeWithLoginRateLimit({ email: input.email, headers: options?.headers }, async () => {
+    try {
+      await signIn("credentials", {
+        email: input.email,
+        password: input.password,
+        redirect: false,
+      });
+    } catch (error) {
+      if (error instanceof CredentialsSignin || error instanceof AuthError) {
+        throw mapAuthErrorCodeToAppError(extractCredentialsErrorCode(error));
       }
+      throw error;
     }
-  );
+  });
 
   const user = await userRepository.findByEmail(input.email);
   if (!user) {

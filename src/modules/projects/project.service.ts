@@ -17,7 +17,7 @@ import {
   assertProjectReadAccess,
   isWorkspaceAdmin,
   parseProjectId,
-} from "@/modules/projects/project.access";
+} from "@/modules/authorization/project-access";
 import {
   mapProjectToDTO,
   projectRepository,

@@ -3,7 +3,7 @@ import { ProjectStatus, SprintStatus, TaskStatus } from "@prisma/client";
 import { acquireProjectShareLock } from "@/lib/db-locks";
 import { conflictError, forbiddenError, notFoundError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
-import { isWorkspaceAdmin } from "@/modules/projects/project.access";
+import { isWorkspaceAdmin } from "@/modules/authorization/project-access";
 import { parseSprintId } from "@/modules/sprints/sprint.access";
 import { formatTaskCode } from "@/modules/tasks/task.schema";
 import { VISIBLE_TASK_WHERE } from "@/modules/tasks/visibility";
@@ -191,10 +191,7 @@ export async function unhideSprintService(
     }
 
     if (sprint.project.status === ProjectStatus.ARCHIVED) {
-      throw conflictError(
-        "PROJECT_ARCHIVED",
-        "Project đã lưu trữ, không thể hiện lại Sprint."
-      );
+      throw conflictError("PROJECT_ARCHIVED", "Project đã lưu trữ, không thể hiện lại Sprint.");
     }
 
     if (!sprint.isHidden) {

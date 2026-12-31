@@ -38,8 +38,7 @@ export function ProjectStandupClient({ initialData }: ProjectStandupClientProps)
 
   const initialYesterday =
     initialData.myEntry?.yesterdaySummary ?? initialData.suggestions?.yesterdaySummary ?? "";
-  const initialToday =
-    initialData.myEntry?.todayPlan ?? initialData.suggestions?.todayPlan ?? "";
+  const initialToday = initialData.myEntry?.todayPlan ?? initialData.suggestions?.todayPlan ?? "";
   const initialBlockers = initialData.myEntry?.blockers ?? "";
 
   const [yesterdaySummary, setYesterdaySummary] = React.useState(initialYesterday);
@@ -114,8 +113,8 @@ export function ProjectStandupClient({ initialData }: ProjectStandupClientProps)
             <ProjectStatusBadge status={initialData.project.status} />
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            Standup 30 giây mỗi ngày — tự gợi ý từ TaskHistory & Subtask 24h qua, tổng hợp 1 chạm
-            để thả vào Zalo.
+            Standup 30 giây mỗi ngày — tự gợi ý từ TaskHistory & Subtask 24h qua, tổng hợp 1 chạm để
+            thả vào Zalo.
           </p>
         </div>
 
@@ -155,8 +154,7 @@ export function ProjectStandupClient({ initialData }: ProjectStandupClientProps)
                   hasBlocker: entry.hasBlocker,
                 })),
                 missingMemberNames: initialData.missingMembers.map((m) => m.fullName),
-                standupUrl:
-                  typeof window !== "undefined" ? window.location.href : undefined,
+                standupUrl: typeof window !== "undefined" ? window.location.href : undefined,
               })
             }
           />
@@ -259,9 +257,7 @@ export function ProjectStandupClient({ initialData }: ProjectStandupClientProps)
                   ) : (
                     <Send className="h-4 w-4" />
                   )}
-                  <span>
-                    {initialData.myEntry ? "Cập nhật Check-in" : "Gửi Check-in hôm nay"}
-                  </span>
+                  <span>{initialData.myEntry ? "Cập nhật Check-in" : "Gửi Check-in hôm nay"}</span>
                 </Button>
               </div>
             </form>
@@ -309,9 +305,7 @@ export function ProjectStandupClient({ initialData }: ProjectStandupClientProps)
       {/* Team Check-in Feed */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">
-            Tổng hợp Check-in của nhóm ({dateLabel})
-          </CardTitle>
+          <CardTitle className="text-base">Tổng hợp Check-in của nhóm ({dateLabel})</CardTitle>
           {initialData.missingMembers.length > 0 && (
             <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
               <span>Chưa check-in:</span>

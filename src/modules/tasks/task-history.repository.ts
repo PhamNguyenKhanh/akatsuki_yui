@@ -1,27 +1,9 @@
 import "server-only";
 import type { Prisma, TaskHistoryAction, TaskStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import type { TaskHistoryItemDTO } from "@/modules/tasks/task.types";
 
-export interface TaskHistoryActorDTO {
-  id: string;
-  fullName: string;
-  email: string;
-}
-
-export interface TaskHistoryItemDTO {
-  id: string;
-  taskId: string;
-  actorId: string;
-  actor: TaskHistoryActorDTO;
-  action: TaskHistoryAction;
-  fromStatus: TaskStatus | null;
-  toStatus: TaskStatus | null;
-  reason: string | null;
-  oldValue: Prisma.JsonValue | null;
-  newValue: Prisma.JsonValue | null;
-  metadata: Prisma.JsonValue | null;
-  createdAt: Date;
-}
+export type { TaskHistoryActorDTO, TaskHistoryItemDTO } from "./task.types";
 
 export interface AppendTaskHistoryInput {
   taskId: string;

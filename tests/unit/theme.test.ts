@@ -118,7 +118,7 @@ describe("Theme System — Light/Dark/System Modes, Disable Toggle & 5 Color Pal
     expect(css).toContain(':root[data-mode="dark"][data-theme="pink"]');
     expect(css).toContain("color-scheme: light;");
     expect(css).toContain("color-scheme: dark;");
-    expect(css).toContain('@layer utilities');
+    expect(css).toContain("@layer utilities");
     expect(css).toContain(':not([class*="dark:bg-"])');
   });
 

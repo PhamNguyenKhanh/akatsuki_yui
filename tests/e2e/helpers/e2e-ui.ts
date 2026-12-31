@@ -4,6 +4,10 @@ export function makeRunTag(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
+export async function waitForStreamingComplete(page: Page): Promise<void> {
+  await expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0, { timeout: 15_000 });
+}
+
 export async function uiLogin(page: Page, email: string, password: string): Promise<void> {
   await page.goto("/login");
   await page.locator("#email").fill(email);

@@ -135,3 +135,40 @@ export interface CreatedNotificationDispatchHandle {
   message?: string;
   targetUrl?: string | null;
 }
+
+export type TaskDomainEvent =
+  | {
+      type: "TASK_ASSIGNED";
+      projectId: string;
+      taskId: string;
+      taskTitle: string;
+      actorId: string;
+      recipientUserIds: string[];
+    }
+  | {
+      type: "TASK_SUBMITTED_FOR_REVIEW";
+      projectId: string;
+      taskId: string;
+      taskTitle: string;
+      actorId: string;
+      recipientUserIds: string[];
+      note: string | null;
+    }
+  | {
+      type: "TASK_REVIEW_APPROVED";
+      projectId: string;
+      taskId: string;
+      taskTitle: string;
+      actorId: string;
+      recipientUserIds: string[];
+      reason: string;
+    }
+  | {
+      type: "TASK_REVIEW_REJECTED";
+      projectId: string;
+      taskId: string;
+      taskTitle: string;
+      actorId: string;
+      recipientUserIds: string[];
+      reason: string;
+    };

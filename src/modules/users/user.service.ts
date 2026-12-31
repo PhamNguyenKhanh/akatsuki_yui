@@ -382,3 +382,9 @@ export async function changeMyPasswordService(
 
   logger.info("User changed password", { userId: actor.userId });
 }
+
+export async function listUserAuditLogsService(actor: AuthContext, userId: string, limit = 10) {
+  assertPermission(actor, PERMISSIONS.ACCOUNT_READ);
+  const validUserId = parseTargetUserId(userId);
+  return userRepository.findRecentAuditLogsForUser(validUserId, limit);
+}

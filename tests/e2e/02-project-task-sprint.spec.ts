@@ -6,7 +6,7 @@ import {
   createIsolatedE2EPrisma,
   ensureE2ESeedAndUser,
 } from "./helpers/e2e-db";
-import { makeRunTag, uiLogin } from "./helpers/e2e-ui";
+import { makeRunTag, uiLogin, waitForStreamingComplete } from "./helpers/e2e-ui";
 
 test.describe("Workflow C, D & E — Project Lifecycle, Multi-Assignee DAG Tasks & Dual Sprints", () => {
   const runTag = makeRunTag("e2e-wf-cde");
@@ -82,6 +82,7 @@ test.describe("Workflow C, D & E — Project Lifecycle, Multi-Assignee DAG Tasks
 
     // 1. Create Project 1 & Project 2 via UI / API
     await adminPage.goto("/projects/new");
+    await waitForStreamingComplete(adminPage);
     await adminPage.locator("#project-name").fill(`${runTag} Primary Project`);
     await adminPage.getByRole("button", { name: /Tạo Project/i }).click();
     await adminPage.waitForURL(/\/projects\/[0-9a-f-]+$/);
@@ -188,6 +189,7 @@ test.describe("Workflow C, D & E — Project Lifecycle, Multi-Assignee DAG Tasks
     await uiLogin(m1Page, member1Email, password);
 
     await m1Page.goto(`/projects/${project1Id}/tasks/${taskB.id}`);
+    await waitForStreamingComplete(m1Page);
     await m1Page.getByRole("button", { name: "Bắt đầu thực hiện" }).click();
     await expect(m1Page.getByRole("button", { name: "Gửi Review" })).toBeVisible();
     await m1Page.getByRole("button", { name: "Gửi Review" }).click();
@@ -198,6 +200,7 @@ test.describe("Workflow C, D & E — Project Lifecycle, Multi-Assignee DAG Tasks
 
     // Leader rejects first with reason -> IN_PROGRESS
     await leaderPage.goto(`/projects/${project1Id}/tasks/${taskB.id}`);
+    await waitForStreamingComplete(leaderPage);
     await leaderPage.getByRole("button", { name: "Từ chối (Reject)" }).click();
     await leaderPage.locator("#review-modal-textarea").fill("Need unit test coverage");
     await leaderPage.getByRole("button", { name: "Trả về In Progress" }).click();
@@ -206,6 +209,7 @@ test.describe("Workflow C, D & E — Project Lifecycle, Multi-Assignee DAG Tasks
 
     // Resubmit & approve -> DONE
     await m1Page.reload();
+    await waitForStreamingComplete(m1Page);
     await m1Page.getByRole("button", { name: "Gửi Review" }).click();
     await m1Page.locator("#review-modal-textarea").fill("Added tests");
     await m1Page.getByRole("button", { name: "Xác nhận gửi Review" }).click();
@@ -213,6 +217,7 @@ test.describe("Workflow C, D & E — Project Lifecycle, Multi-Assignee DAG Tasks
     await expect(m1Page.getByText("Review", { exact: true }).first()).toBeVisible();
 
     await leaderPage.reload();
+    await waitForStreamingComplete(leaderPage);
     await leaderPage.getByRole("button", { name: "Duyệt (Approve)" }).click();
     await leaderPage.locator("#review-modal-textarea").fill("LGTM");
     await leaderPage.getByRole("button", { name: "Duyệt hoàn thành (DONE)" }).click();
@@ -236,6 +241,7 @@ test.describe("Workflow C, D & E — Project Lifecycle, Multi-Assignee DAG Tasks
 
     // Sprint Detail Page & Backlog API both work cleanly (regression for BUG-601 pageSize<=50)
     await leaderPage.goto(`/projects/${project1Id}/sprints/${sprint1Id}`);
+    await waitForStreamingComplete(leaderPage);
     await expect(leaderPage.getByText(`${runTag} Sprint 1`).first()).toBeVisible();
 
     const backlogRes = await leaderPage.request.get(

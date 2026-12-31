@@ -10,9 +10,7 @@ export interface SecurityHeaderEntry {
  * AND `VERCEL_ENV === "production"`), without relying on build-time `NEXT_PUBLIC_APP_URL`
  * and without `includeSubDomains` / `preload` unless domain-wide HTTPS is explicitly guaranteed.
  */
-export function shouldEnableHsts(
-  env: Record<string, string | undefined> = process.env
-): boolean {
+export function shouldEnableHsts(env: Record<string, string | undefined> = process.env): boolean {
   return env.NODE_ENV === "production" && env.VERCEL_ENV === "production";
 }
 
@@ -27,10 +25,7 @@ export function shouldEnableHsts(
  *   at runtime (`node_modules/sonner/dist/index.mjs`) and React inline `style={{ ... }}`
  *   attributes are used by layout/chart components. Revisit if external libraries support nonces.
  */
-export function buildContentSecurityPolicy(options: {
-  isProd: boolean;
-  nonce?: string;
-}): string {
+export function buildContentSecurityPolicy(options: { isProd: boolean; nonce?: string }): string {
   const scriptSrc = options.isProd
     ? options.nonce
       ? `script-src 'self' 'nonce-${options.nonce}'`

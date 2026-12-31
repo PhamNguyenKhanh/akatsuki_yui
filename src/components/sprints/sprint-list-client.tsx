@@ -41,7 +41,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { deleteSprintAction, reopenSprintAction } from "@/modules/sprints/sprint.actions";
-import type { SprintSummaryDTO } from "@/modules/sprints/sprint.repository";
+import type { SprintSummaryDTO } from "@/modules/sprints/sprint.types";
 import { formatSprintDateYmd } from "@/modules/sprints/sprint.schema";
 
 const ALL_STATUS = "ALL";
@@ -335,18 +335,20 @@ export function SprintListClient({
                           </Link>
                         </Button>
                       )}
-                      {canManageSprint && !isArchived && sprint.status === SprintStatus.CANCELLED && (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          disabled={busySprintId === sprint.id}
-                          onClick={() => void handleReopenSprint(sprint)}
-                        >
-                          <RotateCcw className="h-3.5 w-3.5" />
-                          <span>Khởi chạy lại</span>
-                        </Button>
-                      )}
+                      {canManageSprint &&
+                        !isArchived &&
+                        sprint.status === SprintStatus.CANCELLED && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={busySprintId === sprint.id}
+                            onClick={() => void handleReopenSprint(sprint)}
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" />
+                            <span>Khởi chạy lại</span>
+                          </Button>
+                        )}
                       {canManageSprint &&
                         !isArchived &&
                         (sprint.status === SprintStatus.PLANNED ||

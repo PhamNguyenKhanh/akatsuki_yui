@@ -41,9 +41,7 @@ export function matchParticipantToRoster(
   if (!pNormalized) return null;
 
   // 2. Exact accent-insensitive full name match
-  const exactName = roster.find(
-    (entry) => normalizeVietnameseName(entry.fullName) === pNormalized
-  );
+  const exactName = roster.find((entry) => normalizeVietnameseName(entry.fullName) === pNormalized);
   if (exactName) return exactName;
 
   // 3. Token inclusion match: handles reordered or middle-name-omitted names
@@ -112,7 +110,8 @@ export function resolveParticipantsWithRoster(
       if (excludedNormalized.has(normalizeVietnameseName(matched.fullName))) {
         continue;
       }
-      const key = matched.userId ?? `${normalizeVietnameseName(matched.fullName)}|${matched.studentCode}`;
+      const key =
+        matched.userId ?? `${normalizeVietnameseName(matched.fullName)}|${matched.studentCode}`;
       if (!seenKeys.has(key)) {
         seenKeys.add(key);
         resolved.push({

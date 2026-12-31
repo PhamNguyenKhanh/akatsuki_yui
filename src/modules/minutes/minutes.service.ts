@@ -2,7 +2,7 @@ import "server-only";
 import { notFoundError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { projectMemberRepository } from "@/modules/project-members/member.repository";
-import { parseProjectId } from "@/modules/projects/project.access";
+import { parseProjectId } from "@/modules/authorization/project-access";
 import {
   assertMinutesConfigWriteAccess,
   assertMinutesReadAccess,

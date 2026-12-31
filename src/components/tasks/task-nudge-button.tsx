@@ -48,8 +48,7 @@ export function TaskNudgeButton({
       const payload = await response.json().catch(() => null);
 
       if (!response.ok || !payload?.data) {
-        const errorMessage =
-          payload?.error?.message ?? "Không thể gửi nhắc nhẹ cho Task này.";
+        const errorMessage = payload?.error?.message ?? "Không thể gửi nhắc nhẹ cho Task này.";
         toast.error(errorMessage);
         return;
       }
@@ -95,9 +94,7 @@ export function TaskNudgeButton({
       ) : (
         <BellRing className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       )}
-      <span>
-        {isCoolingDown ? `Đã nhắc (${cooldownMinutes}p)` : "👋 Nhắc nhẹ"}
-      </span>
+      <span>{isCoolingDown ? `Đã nhắc (${cooldownMinutes}p)` : "👋 Nhắc nhẹ"}</span>
     </Button>
   );
 }

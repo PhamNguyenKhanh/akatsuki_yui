@@ -122,8 +122,7 @@ export function StaleTaskRadarCard({
           ) : (
             <div className="divide-y divide-border rounded-lg border border-border">
               {visibleTasks.map((task) => {
-                const effectiveCooldown =
-                  cooldownMap[task.id] ?? task.cooldownRemainingMinutes;
+                const effectiveCooldown = cooldownMap[task.id] ?? task.cooldownRemainingMinutes;
                 return (
                   <div
                     key={task.id}
@@ -131,9 +130,7 @@ export function StaleTaskRadarCard({
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-mono text-xs text-muted-foreground">
-                          {task.code}
-                        </span>
+                        <span className="font-mono text-xs text-muted-foreground">{task.code}</span>
                         <TaskStatusBadge status={task.status} />
                         <TaskPriorityBadge priority={task.priority} />
                         <Badge

@@ -18,7 +18,9 @@ describe("Sprint 7 SMTP Migration — Nodemailer Transport, Classification & Con
     const empty = getSmtpConfigFromEnv({});
     expect(empty.configured).toBe(false);
     expect(empty.dailySendLimit).toBe(50);
-    expect(empty.missingFields).toEqual(expect.arrayContaining(["SMTP_HOST", "SMTP_USER", "SMTP_PASS"]));
+    expect(empty.missingFields).toEqual(
+      expect.arrayContaining(["SMTP_HOST", "SMTP_USER", "SMTP_PASS"])
+    );
 
     const passwordCfg = getSmtpConfigFromEnv({
       SMTP_HOST: "smtp.gmail.com",
@@ -52,9 +54,9 @@ describe("Sprint 7 SMTP Migration — Nodemailer Transport, Classification & Con
   it("uses deterministic Message-ID, strict single recipient, and bounded timeouts", async () => {
     expect(SMTP_CONNECTION_TIMEOUT_MS).toBeLessThanOrEqual(5000);
     expect(SMTP_SOCKET_TIMEOUT_MS).toBeLessThanOrEqual(10000);
-    expect(
-      buildDeterministicMessageId("deliv-123", "Akatsuki Yui <noreply@akatsuki.local>")
-    ).toBe("<notification-delivery-deliv-123@akatsuki.local>");
+    expect(buildDeterministicMessageId("deliv-123", "Akatsuki Yui <noreply@akatsuki.local>")).toBe(
+      "<notification-delivery-deliv-123@akatsuki.local>"
+    );
 
     const sendMail = vi.fn().mockResolvedValue({
       messageId: "<notification-delivery-deliv-123@akatsuki.local>",
@@ -69,12 +71,15 @@ describe("Sprint 7 SMTP Migration — Nodemailer Transport, Classification & Con
         text: "Hi",
         deliveryId: "deliv-123",
       },
-      { transporter: fakeTransporter, config: getSmtpConfigFromEnv({
-        SMTP_HOST: "smtp.example.com",
-        SMTP_USER: "u@example.com",
-        SMTP_PASS: "p",
-        SMTP_FROM: "Akatsuki Yui <noreply@akatsuki.local>",
-      }) }
+      {
+        transporter: fakeTransporter,
+        config: getSmtpConfigFromEnv({
+          SMTP_HOST: "smtp.example.com",
+          SMTP_USER: "u@example.com",
+          SMTP_PASS: "p",
+          SMTP_FROM: "Akatsuki Yui <noreply@akatsuki.local>",
+        }),
+      }
     );
     expect(multiRecipientRes).toMatchObject({
       status: "FAILED",

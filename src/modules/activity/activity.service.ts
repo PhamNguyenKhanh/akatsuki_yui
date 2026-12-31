@@ -3,7 +3,7 @@ import type { ProjectStatus } from "@prisma/client";
 import { badRequestError } from "@/lib/errors";
 import { PERMISSIONS } from "@/modules/authorization/constants";
 import { assertPermission } from "@/modules/authorization/policy.service";
-import { assertProjectReadAccess } from "@/modules/projects/project.access";
+import { assertProjectReadAccess } from "@/modules/authorization/project-access";
 import { activityRepository, type ActivityEntryDTO } from "@/modules/activity/activity.repository";
 import {
   activityQuerySchema,

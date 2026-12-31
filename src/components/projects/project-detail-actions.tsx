@@ -32,7 +32,7 @@ import {
   archiveProjectAction,
   restoreProjectAction,
 } from "@/modules/projects/project.actions";
-import type { ProjectDTO } from "@/modules/projects/project.repository";
+import type { ProjectDTO } from "@/modules/projects/project.types";
 
 export function ProjectDetailActions({
   project,
@@ -129,9 +129,9 @@ export function ProjectDetailActions({
               <AlertDialogHeader>
                 <AlertDialogTitle>Kích hoạt Project sang ACTIVE?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Workspace chỉ cho phép duy nhất 01 Project ở trạng thái ACTIVE. Nếu
-                  đang có Project khác ACTIVE, thao tác này sẽ bị từ chối cho đến khi Project kia
-                  được Archive.
+                  Workspace chỉ cho phép duy nhất 01 Project ở trạng thái ACTIVE. Nếu đang có
+                  Project khác ACTIVE, thao tác này sẽ bị từ chối cho đến khi Project kia được
+                  Archive.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -161,8 +161,7 @@ export function ProjectDetailActions({
                 <AlertDialogTitle>Lưu trữ Project &ldquo;{project.name}&rdquo;?</AlertDialogTitle>
                 <AlertDialogDescription>
                   Toàn bộ dữ liệu và lịch sử sẽ được giữ nguyên, nhưng sau khi Archive không thể
-                  chỉnh sửa thông tin hoặc thêm/xóa thành viên. Chỉ Admin mới có thể
-                  khôi phục lại.
+                  chỉnh sửa thông tin hoặc thêm/xóa thành viên. Chỉ Admin mới có thể khôi phục lại.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

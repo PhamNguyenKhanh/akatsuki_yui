@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { UserStatus } from "@prisma/client";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/prisma";
+import { RATE_LIMIT_SCOPES } from "@/lib/rate-limit";
 import { authenticateCredentials, registerAccount } from "@/modules/auth/auth.service";
 import { PERMISSIONS, ROLES } from "@/modules/authorization/constants";
 import { loadTrustedAuthContext } from "@/modules/authorization/policy.service";
@@ -26,7 +27,16 @@ function testEmail(prefix: string) {
 }
 
 describe("Sprint 1 PostgreSQL Integration Tests", () => {
+  beforeAll(async () => {
+    await prisma.rateLimitEvent.deleteMany({
+      where: { scope: RATE_LIMIT_SCOPES.AUTH_REGISTER_IP },
+    });
+  });
+
   afterAll(async () => {
+    await prisma.rateLimitEvent.deleteMany({
+      where: { scope: RATE_LIMIT_SCOPES.AUTH_REGISTER_IP },
+    });
     if (createdUserIds.length > 0 || createdEmails.length > 0) {
       await prisma.notification.deleteMany({
         where: {
@@ -52,7 +62,7 @@ describe("Sprint 1 PostgreSQL Integration Tests", () => {
     await prisma.$disconnect();
   });
 
-  it("verifies seeded roles, 28 permissions, and seeded active Admin account", async () => {
+  it("verifies seeded 5 roles, 32 permissions, and seeded active Admin account", async () => {
     const [roleCount, permCount, seedAdmin] = await Promise.all([
       prisma.role.count(),
       prisma.permission.count(),
@@ -68,8 +78,8 @@ describe("Sprint 1 PostgreSQL Integration Tests", () => {
       }),
     ]);
 
-    expect(roleCount).toBe(4);
-    expect(permCount).toBe(28);
+    expect(roleCount).toBe(5);
+    expect(permCount).toBe(32);
     expect(seedAdmin).not.toBeNull();
     expect(seedAdmin?.status).toBe(UserStatus.ACTIVE);
     expect(seedAdmin?.userRoles.some((ur) => ur.role.name === ROLES.ADMIN)).toBe(true);

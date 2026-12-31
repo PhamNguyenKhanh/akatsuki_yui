@@ -176,8 +176,8 @@ Akatsuki Yui follows a **Modular Monolith** architecture inside a single Next.js
 - **Presentation Layer (`src/app/**`, `src/components/**`):** Server Components load initial data directly through server-side service functions (avoiding self-HTTP calls). Client Components handle interactive workflows (Kanban board, calendars, forms, command palette, Pusher subscriptions).
 - **Transport / Boundary Layer (`src/app/api/v1/**`, `src/modules/*/*.actions.ts`):** Route Handlers expose RESTful JSON endpoints; Server Actions handle form mutations. Both enforce authentication, RBAC permissions, and Zod input validation.
 - **Business Logic Layer (`src/modules/*/*.service.ts`, `*.access.ts`):** Encapsulates all domain rules (project single-active invariant, DAG cycle detection, task review transitions, sprint completion rollover, non-additive reporting calculations, schedule/meeting conflict checks).
-- **Data Access Layer (`src/modules/*/*.repository.ts`, `src/lib/prisma.ts`):** Isolates Prisma queries and transactions (with PostgreSQL advisory/row locks in `src/lib/db-locks.ts` where concurrency safety is required).
-- **Cross-Cutting & Integration Layer (`src/lib/**`, `src/server/integrations/email.ts`):** Handles Auth.js configuration, DB-backed RBAC (`loadTrustedAuthContext`), PostgreSQL sliding-window rate limiting (`RateLimitEvent`), security headers & CSP nonces, Pusher server triggers, and Nodemailer SMTP transport.
+- **Data Access Layer (`src/modules/*/*.repository.ts`, `src/lib/prisma.ts`):** Isolates Prisma queries and transactions (with PostgreSQL advisory/row locks in `src/lib/db-locks.ts` where concurrency safety is required). All 21 domain modules form a **strict acyclic DAG (0 cycles)** anchored on pure shared primitives (`src/lib/domain-primitives.ts`) and centralized access checks (`src/modules/authorization/project-access.ts`). An ESLint `no-restricted-imports` rule blocks `src/app/**` and `src/components/**` from importing `@/lib/prisma` or `*.repository` (runtime or type).
+- **Cross-Cutting & Integration Layer (`src/lib/**`, `src/server/integrations/email.ts`):** Handles Auth.js configuration, DB-backed RBAC (`loadTrustedAuthContext`), pure domain primitives (`src/lib/domain-primitives.ts`), PostgreSQL sliding-window rate limiting (`RateLimitEvent`), security headers & CSP nonces, Pusher server triggers, and Nodemailer SMTP transport.
 
 ### Tiếng Việt
 
@@ -186,8 +186,8 @@ Akatsuki Yui áp dụng kiến trúc **Modular Monolith** trong một ứng dụ
 - **Tầng Giao diện (`src/app/**`, `src/components/**`):** Server Components gọi trực tiếp các hàm service phía server để tải dữ liệu ban đầu (không gọi HTTP vòng lại chính mình). Client Components đảm nhiệm tương tác (bảng Kanban, lịch biểu, biểu mẫu, bảng lệnh `Ctrl+K`, kết nối Pusher).
 - **Tầng Tiếp nhận (`src/app/api/v1/**`, `src/modules/*/*.actions.ts`):** Route Handlers cung cấp REST API JSON; Server Actions xử lý mutation từ UI. Cả hai đều kiểm tra xác thực, phân quyền RBAC và validate đầu vào bằng Zod.
 - **Tầng Nghiệp vụ (`src/modules/*/*.service.ts`, `*.access.ts`):** Đóng gói toàn bộ quy tắc nghiệp vụ (giới hạn 01 Project `ACTIVE`, kiểm tra chu trình DAG, quy trình duyệt Task, chuyển tiếp Task khi đóng Sprint, tính toán báo cáo phi cộng dồn, kiểm tra trùng lịch).
-- **Tầng Truy cập Dữ liệu (`src/modules/*/*.repository.ts`, `src/lib/prisma.ts`):** Tách biệt truy vấn Prisma và transaction (kết hợp khóa đồng thời PostgreSQL trong `src/lib/db-locks.ts` ở các thao tác nhạy cảm).
-- **Tầng Tích hợp & Dùng chung (`src/lib/**`, `src/server/integrations/email.ts`):** Quản lý Auth.js, RBAC đọc từ DB (`loadTrustedAuthContext`), giới hạn tần suất bằng PostgreSQL (`RateLimitEvent`), HTTP Security Headers & CSP nonce, phát sự kiện Pusher và gửi email qua Nodemailer SMTP.
+- **Tầng Truy cập Dữ liệu (`src/modules/*/*.repository.ts`, `src/lib/prisma.ts`):** Tách biệt truy vấn Prisma và transaction (kết hợp khóa đồng thời PostgreSQL trong `src/lib/db-locks.ts` ở các thao tác nhạy cảm). Toàn bộ 21 domain module tuân theo **đồ thị DAG một chiều nghiêm ngặt (0 chu trình)** dựa trên các primitive dùng chung (`src/lib/domain-primitives.ts`) và tầng kiểm tra quyền truy cập tập trung (`src/modules/authorization/project-access.ts`). Quy tắc ESLint `no-restricted-imports` ngăn `src/app/**` và `src/components/**` import trực tiếp `@/lib/prisma` hoặc `*.repository`.
+- **Tầng Tích hợp & Dùng chung (`src/lib/**`, `src/server/integrations/email.ts`):** Quản lý Auth.js, RBAC đọc từ DB (`loadTrustedAuthContext`), các primitive nghiệp vụ dùng chung (`src/lib/domain-primitives.ts`), giới hạn tần suất bằng PostgreSQL (`RateLimitEvent`), HTTP Security Headers & CSP nonce, phát sự kiện Pusher và gửi email qua Nodemailer SMTP.
 
 ```mermaid
 flowchart TB
@@ -226,7 +226,7 @@ akatsuki-yui/
 │   ├── schema.prisma              # PostgreSQL schema & models / Định nghĩa schema CSDL
 │   ├── seed.ts                    # Safe idempotent CLI seed entrypoint / Script seed an toàn
 │   ├── seed-helpers.ts            # Role/Permission & initial admin bootstrap / Logic đồng bộ quyền & Admin
-│   └── migrations/                # 18 versioned Prisma SQL migrations / Các bản migration SQL
+│   └── migrations/                # 20 versioned Prisma SQL migrations / Các bản migration SQL
 ├── scripts/
 │   └── run-prisma.mjs             # Prisma CLI wrapper loading .env safely / Script chạy Prisma CLI
 ├── src/
@@ -241,12 +241,12 @@ akatsuki-yui/
 │   │   ├── layout/                # App shell & Ctrl+K Global Command Palette
 │   │   ├── shared/                # Status badges, Zalo copy button, URL pagination
 │   │   └── ...                    # Feature-specific UI components (tasks, kanban, schedule, meetings, etc.)
-│   ├── lib/                       # Shared infra: prisma, auth, env, rate-limit, pusher, security-headers, timezone
-│   ├── modules/                   # Modular Monolith domain modules:
+│   ├── lib/                       # Shared infra: prisma, auth, domain-primitives, env, rate-limit, pusher, security-headers, timezone
+│   ├── modules/                   # 21 Modular Monolith domain modules (strict 0-cycle DAG):
 │   │   ├── activity/              # Unified Workspace + Task activity feed
 │   │   ├── auth/                  # Registration, credentials auth, password reset
-│   │   ├── authorization/         # 5 Roles, 32 Permissions, DB-backed policy evaluation
-│   │   ├── dashboard/             # Operational dashboard queries & metrics
+│   │   ├── authorization/         # 5 Roles, 32 Permissions, DB-backed policy evaluation & project-access.ts
+│   │   ├── dashboard/             # Operational dashboard queries, My Day Focus & metrics
 │   │   ├── documents/             # External document links, pin/bookmarks & soft delete
 │   │   ├── gamification/          # Sprint badges, Team Kudos & personal streaks
 │   │   ├── meetings/              # Meet links, project meetings & meeting-to-task
@@ -256,11 +256,13 @@ akatsuki-yui/
 │   │   ├── project-members/       # Membership, leader handoff, soft-leave guards
 │   │   ├── project-templates/     # Workspace project templates
 │   │   ├── projects/              # Project lifecycle & single-active invariant
-│   │   ├── reports/               # Project analytics, member contribution, sprint & weekly reports
+│   │   ├── reports/               # Project analytics, pure contribution/sprint calculators & weekly reports
 │   │   ├── roles/                 # Role × Permission management
 │   │   ├── schedule/              # Weekly busy-time schedule & exceptions
+│   │   ├── search/                # Global Ctrl+K search service, repository & DTO types
 │   │   ├── sprints/               # Sprint lifecycle, backlog, Kanban, visibility & burndown
-│   │   ├── tasks/                 # Tasks, assignees, DAG, subtasks, comments, reviews, bulk import & visibility
+│   │   ├── standups/              # Async daily check-in (30s standup), auto-suggestions & blocker alerts
+│   │   ├── tasks/                 # Tasks, assignees, DAG, stale radar/nudge, subtasks, comments, reviews, bulk import & visibility
 │   │   └── users/                 # User approval, role assignment, profile management
 │   ├── server/integrations/       # Nodemailer SMTP transport / Tích hợp gửi mail SMTP
 │   └── types/                     # Shared TypeScript definitions / Kiểu dữ liệu dùng chung
@@ -471,13 +473,13 @@ TEST_DATABASE_URL=postgresql://postgres:password@localhost:5432/akatsuki_yui_tes
 
 ### English
 - **Engine & ORM:** PostgreSQL 18 managed with Prisma ORM `6.19.3` (`prisma/schema.prisma`).
-- **Migrations:** 18 SQL migrations are tracked under `prisma/migrations/` covering Sprints 1–10 and v1.1–v1.3 (`task_comments`, `task_subtasks`, `document_bookmarks_pin`, `reviewer_role`, `meeting_minutes`, `gamification_badges_and_kudos`, `project_weekly_reports`, `task_sprint_visibility`, `user_presence_tracking`).
+- **Migrations:** 20 SQL migrations are tracked under `prisma/migrations/` covering Sprints 1–10 and v1.1–v1.3 (`task_comments`, `task_subtasks`, `document_bookmarks_pin`, `reviewer_role`, `meeting_minutes`, `gamification_badges_and_kudos`, `project_weekly_reports`, `task_sprint_visibility`, `user_presence_tracking`, `add_task_nudge`, `add_daily_standups`).
 - **Prisma CLI Wrapper:** All `npm run prisma:*` scripts invoke `scripts/run-prisma.mjs`, which loads `.env` safely without overriding explicit test/shell environment variables.
 - **Safe Idempotent Seeding:** `npm run prisma:seed` (`prisma/seed.ts`) synchronizes the 5 roles and 32 permissions without overwriting existing Admin status, password, or customized role permissions. If `SEED_ADMIN_EMAIL` and a strong `SEED_ADMIN_PASSWORD` are provided and no Admin exists yet, it bootstraps the initial `ACTIVE` Admin account.
 
 ### Tiếng Việt
 - **Hệ quản trị & ORM:** PostgreSQL 18 kết hợp Prisma ORM `6.19.3` (`prisma/schema.prisma`).
-- **Migrations:** Thư mục `prisma/migrations/` lưu trữ 18 bản migration SQL xuyên suốt Sprint 1–10 và v1.1–v1.3 (`task_comments`, `task_subtasks`, `document_bookmarks_pin`, `reviewer_role`, `meeting_minutes`, `gamification_badges_and_kudos`, `project_weekly_reports`, `task_sprint_visibility`, `user_presence_tracking`).
+- **Migrations:** Thư mục `prisma/migrations/` lưu trữ 20 bản migration SQL xuyên suốt Sprint 1–10 và v1.1–v1.3 (`task_comments`, `task_subtasks`, `document_bookmarks_pin`, `reviewer_role`, `meeting_minutes`, `gamification_badges_and_kudos`, `project_weekly_reports`, `task_sprint_visibility`, `user_presence_tracking`, `add_task_nudge`, `add_daily_standups`).
 - **Prisma CLI Wrapper:** Các lệnh `npm run prisma:*` chạy qua `scripts/run-prisma.mjs` để nạp `.env` an toàn mà không ghi đè biến môi trường đang có.
 - **Seed an toàn & lặp lại được:** Lệnh `npm run prisma:seed` (`prisma/seed.ts`) đồng bộ 5 Role và 32 Permission mà không ghi đè trạng thái, mật khẩu hay quyền đã tùy chỉnh của Admin. Nếu có `SEED_ADMIN_EMAIL` và `SEED_ADMIN_PASSWORD` đủ mạnh và chưa có Admin, script sẽ tạo tài khoản Admin `ACTIVE` ban đầu.
 
@@ -667,7 +669,7 @@ Các cơ chế bảo mật đã triển khai và được xác minh trong mã ng
 ## 17. Development Guidelines / Quy chuẩn phát triển
 
 ### English
-- **Modular Boundaries:** Keep business rules inside `src/modules/<domain>/*.service.ts` and database access inside `*.repository.ts`. Never import Prisma or server-only modules into Client Components.
+- **Modular Boundaries:** Keep business rules inside `src/modules/<domain>/*.service.ts`, DTOs inside `*.types.ts` (no `server-only`), and database access inside `*.repository.ts`. All 21 modules form a strict acyclic DAG (`0` cycles). ESLint `no-restricted-imports` forbids importing `@/lib/prisma` or `*.repository` from `src/app/**` and `src/components/**`. Never import Prisma or server-only modules into Client Components.
 - **Validation & Errors:** Validate all inputs with Zod schemas and throw typed `AppError` helpers from `src/lib/errors.ts`.
 - **Verification Before Commit:** Run `npm run format:check`, `npm run typecheck`, `npm run lint`, and `npm run test:unit` (plus `test:integration` / `build` when applicable).
 - **Git Branching Convention:**
@@ -677,7 +679,7 @@ Các cơ chế bảo mật đã triển khai và được xác minh trong mã ng
   - Local internal planning/report folders (`docs/`, `markdown/`, `report/`) are ignored via `.gitignore`.
 
 ### Tiếng Việt
-- **Ranh giới Module:** Đặt logic nghiệp vụ tại `src/modules/<domain>/*.service.ts` và truy vấn CSDL tại `*.repository.ts`. Không import Prisma hoặc module `server-only` vào Client Component.
+- **Ranh giới Module:** Đặt logic nghiệp vụ tại `src/modules/<domain>/*.service.ts`, DTO tại `*.types.ts` (không dùng `server-only`) và truy vấn CSDL tại `*.repository.ts`. Toàn bộ 21 module tạo thành đồ thị DAG một chiều nghiêm ngặt (`0` chu trình). ESLint `no-restricted-imports` cấm `src/app/**` và `src/components/**` import `@/lib/prisma` hoặc `*.repository`. Không import Prisma hoặc module `server-only` vào Client Component.
 - **Validation & Xử lý lỗi:** Validate mọi dữ liệu đầu vào bằng Zod và sử dụng `AppError` từ `src/lib/errors.ts`.
 - **Kiểm tra trước khi commit:** Chạy `npm run format:check`, `npm run typecheck`, `npm run lint` và `npm run test:unit` (kèm `test:integration` / `build` khi cần).
 - **Quy ước nhánh Git:** `feat/*` (tách từ `dev`) → `dev` (tích hợp) → `main` (phát hành). Các thư mục tài liệu nội bộ (`docs/`, `markdown/`, `report/`) được bỏ qua trong `.gitignore`.

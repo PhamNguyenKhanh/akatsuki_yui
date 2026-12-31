@@ -5,8 +5,8 @@ import { createNotificationsInTransaction } from "@/modules/notifications/notifi
 import type {
   CreatedNotificationDispatchHandle,
   CreateTransactionalNotificationInput,
+  TaskDomainEvent,
 } from "@/modules/notifications/notification.types";
-import type { TaskDomainEvent } from "@/modules/tasks/task-events";
 
 function hasNotificationModel(tx: Prisma.TransactionClient): boolean {
   const txNotif = (tx as { notification?: { create?: unknown } }).notification;

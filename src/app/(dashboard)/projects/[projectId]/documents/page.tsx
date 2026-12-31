@@ -23,7 +23,7 @@ import {
 } from "@/modules/documents/document.service";
 import { documentCategorySchema } from "@/modules/documents/document.validation";
 import { assertProjectReadAccess } from "@/modules/projects/project.access";
-import { prisma } from "@/lib/prisma";
+import { listProjectSprintFilterOptionsService } from "@/modules/sprints/sprint.service";
 
 export const metadata: Metadata = {
   title: "Tài liệu Project",
@@ -75,15 +75,7 @@ export default async function ProjectDocumentsPage({
       ...(sprintId ? { sprintId } : {}),
     }),
     listPinnedProjectDocumentsService(actor, projectAccess.id),
-    prisma.sprint.findMany({
-      where: { projectId: projectAccess.id },
-      select: {
-        id: true,
-        name: true,
-        status: true,
-      },
-      orderBy: [{ startDate: "desc" }],
-    }),
+    listProjectSprintFilterOptionsService(actor, projectAccess.id),
   ]);
 
   const canManageDocuments = canActorManageProjectDocuments(actor, projectAccess);
@@ -107,8 +99,8 @@ export default async function ProjectDocumentsPage({
             <ProjectStatusBadge status={projectAccess.status} />
           </div>
           <p className="text-sm text-muted-foreground">
-            Kho đồ nghề &amp; tài liệu chung của Project (Google Drive/Docs, Figma, GitHub,
-            Postman, Notion, Vercel, Swagger...).
+            Kho đồ nghề &amp; tài liệu chung của Project (Google Drive/Docs, Figma, GitHub, Postman,
+            Notion, Vercel, Swagger...).
           </p>
         </div>
       </div>

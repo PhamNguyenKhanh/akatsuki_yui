@@ -126,9 +126,6 @@ describe("findCommonFreeSlots", () => {
       maxResults: 10,
     });
 
-    expect(slots.map((s) => `${s.startTime}-${s.endTime}`)).toEqual([
-      "20:00-21:30",
-      "21:00-22:30",
-    ]);
+    expect(slots.map((s) => `${s.startTime}-${s.endTime}`)).toEqual(["20:00-21:30", "21:00-22:30"]);
   });
 });

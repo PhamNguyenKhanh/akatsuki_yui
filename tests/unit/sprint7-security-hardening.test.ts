@@ -41,9 +41,7 @@ describe("Sprint 7 Security Hardening Suite", () => {
       userRoles: [],
     });
 
-    await expect(
-      loadTrustedAuthContext("u-1", { expectedTokenVersion: 1 })
-    ).rejects.toMatchObject({
+    await expect(loadTrustedAuthContext("u-1", { expectedTokenVersion: 1 })).rejects.toMatchObject({
       statusCode: 401,
       code: "AUTH_REQUIRED",
     });

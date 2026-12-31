@@ -2,17 +2,9 @@ import "server-only";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { ProjectTemplateListQueryInput } from "@/modules/project-templates/template.schema";
+import type { ProjectTemplateDTO } from "./template.types";
 
-export interface ProjectTemplateDTO {
-  id: string;
-  name: string;
-  description: string | null;
-  configuration: Record<string, unknown> | null;
-  isActive: boolean;
-  projectCount: number;
-  createdAt: string;
-  updatedAt: string;
-}
+export type { ProjectTemplateDTO } from "./template.types";
 
 const templateInclude = {
   _count: {

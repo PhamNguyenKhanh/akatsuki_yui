@@ -35,7 +35,7 @@ vi.mock("@/lib/prisma", () => ({
   prisma: prismaMock,
 }));
 
-vi.mock("@/modules/projects/project.access", () => projectAccessMock);
+vi.mock("@/modules/authorization/project-access", () => projectAccessMock);
 
 vi.mock("@/modules/reports/project-analytics.repository", () => ({
   projectAnalyticsRepository: projectAnalyticsRepoMock,

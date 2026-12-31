@@ -161,9 +161,7 @@ export async function completeSprintAction(
   }
 }
 
-export async function reopenSprintAction(
-  sprintId: string
-): Promise<ActionResult<SprintDetailDTO>> {
+export async function reopenSprintAction(sprintId: string): Promise<ActionResult<SprintDetailDTO>> {
   try {
     const actor = await requireActiveUser();
     const updated = await reopenSprintService(actor, sprintId);

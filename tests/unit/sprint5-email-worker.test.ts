@@ -80,7 +80,10 @@ function mockFinalRecord(
     nextRetryAt,
     lockedAt: null,
     sentAt: status === NotificationDeliveryStatus.SENT ? now : null,
-    failedAt: status === NotificationDeliveryStatus.FAILED || status === NotificationDeliveryStatus.UNKNOWN ? now : null,
+    failedAt:
+      status === NotificationDeliveryStatus.FAILED || status === NotificationDeliveryStatus.UNKNOWN
+        ? now
+        : null,
     errorCode:
       status === NotificationDeliveryStatus.FAILED
         ? "SMTP_421"

@@ -7,7 +7,10 @@ import {
 } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { parseHcmDateBounds } from "@/lib/timezone";
-import { buildAccessibleProjectsWhere, isWorkspaceAdmin } from "@/modules/projects/project.access";
+import {
+  buildAccessibleProjectsWhere,
+  isWorkspaceAdmin,
+} from "@/modules/authorization/project-access";
 import {
   TASK_HISTORY_ACTION_SET,
   encodeActivityCursor,
@@ -16,28 +19,9 @@ import {
   type ParsedActivityQuery,
 } from "@/modules/activity/activity.schema";
 import type { AuthContext } from "@/types/auth";
+import type { ActivityEntryDTO } from "./activity.types";
 
-export interface ActivityActorDTO {
-  id: string;
-  fullName: string;
-  email: string;
-}
-
-export interface ActivityEntryDTO {
-  id: string;
-  cursorKey: string;
-  source: ActivityRecordSource;
-  entityType: string;
-  entityId: string | null;
-  projectId: string | null;
-  projectName: string | null;
-  projectStatus: ProjectStatus | null;
-  action: string;
-  actor: ActivityActorDTO | null;
-  summary: string;
-  targetUrl: string | null;
-  createdAt: string;
-}
+export type { ActivityActorDTO, ActivityEntryDTO } from "./activity.types";
 
 export interface ActivityVisibilityScope {
   adminViewAll: boolean;

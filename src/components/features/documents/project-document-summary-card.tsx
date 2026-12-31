@@ -54,7 +54,9 @@ export function ProjectDocumentSummaryCard({
                 <>
                   <div className="flex items-start justify-between gap-2">
                     <span className="line-clamp-1 font-medium text-slate-900">{doc.title}</span>
-                    {safeDocUrl && <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
+                    {safeDocUrl && (
+                      <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                    )}
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge variant="outline" className="text-xs">

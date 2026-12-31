@@ -7,13 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { UserDetailActions } from "@/components/users/user-detail-actions";
 import { isAppError } from "@/lib/errors";
-import { prisma } from "@/lib/prisma";
 import { formatDateTime } from "@/lib/utils";
 import { uuidSchema } from "@/lib/validations/common";
 import { PERMISSIONS } from "@/modules/authorization/constants";
 import { hasPermission } from "@/modules/authorization/policy.service";
 import { requirePermissionOrRedirect } from "@/modules/authorization/require-auth";
-import { getUserDetailService } from "@/modules/users/user.service";
+import { getUserDetailService, listUserAuditLogsService } from "@/modules/users/user.service";
 
 export const metadata: Metadata = {
   title: "Chi tiết tài khoản",
@@ -41,27 +40,7 @@ export default async function AdminUserDetailPage({ params }: AdminUserDetailPag
     throw error;
   }
 
-  const auditLogs = await prisma.auditLog.findMany({
-    where: {
-      entityType: "User",
-      entityId: targetUser.id,
-    },
-    orderBy: { createdAt: "desc" },
-    take: 10,
-    select: {
-      id: true,
-      action: true,
-      oldValue: true,
-      newValue: true,
-      createdAt: true,
-      actor: {
-        select: {
-          fullName: true,
-          email: true,
-        },
-      },
-    },
-  });
+  const auditLogs = await listUserAuditLogsService(actor, targetUser.id, 10);
 
   return (
     <div className="space-y-6">

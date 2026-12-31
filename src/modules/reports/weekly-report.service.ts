@@ -2,11 +2,11 @@ import "server-only";
 import {
   Prisma,
   ProjectStatus,
-  SprintStatus,
   TaskPriority,
   TaskStatus,
   WeeklyReportStatus,
 } from "@prisma/client";
+import { formatTaskCode } from "@/lib/domain-primitives";
 import { badRequestError, conflictError, forbiddenError, notFoundError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import {
@@ -23,7 +23,7 @@ import {
   assertProjectReadAccess,
   isWorkspaceAdmin,
   parseProjectId,
-} from "@/modules/projects/project.access";
+} from "@/modules/authorization/project-access";
 import { fetchWeeklyGitHubPullRequests } from "@/modules/reports/weekly-report.github";
 import {
   buildDefaultWeeklyReportTitle,
@@ -33,6 +33,11 @@ import {
   type WeeklyReportTaskItem,
 } from "@/modules/reports/weekly-report.parser";
 import {
+  weeklyReportRepository,
+  type WeeklyReportRow,
+  type WeeklyReportTaskPreviewRow,
+} from "@/modules/reports/weekly-report.repository";
+import {
   saveWeeklyReportSchema,
   updateWeeklyReportSchema,
   weeklyReportGenerateQuerySchema,
@@ -40,7 +45,6 @@ import {
   type UpdateWeeklyReportInput,
 } from "@/modules/reports/weekly-report.schema";
 import { computeIsTaskOverdue } from "@/modules/tasks/task.repository";
-import { formatTaskCode } from "@/modules/tasks/task.schema";
 import type { AuthContext } from "@/types/auth";
 
 export interface SavedWeeklyReportDTO {
@@ -77,37 +81,7 @@ export interface GeneratedWeeklyReportPreviewDTO {
   payload: WeeklyReportPayloadDTO;
 }
 
-const weeklyReportSelect = {
-  id: true,
-  projectId: true,
-  title: true,
-  fromDate: true,
-  toDate: true,
-  baseBranch: true,
-  status: true,
-  markdownContent: true,
-  zaloContent: true,
-  reportPayload: true,
-  publishedAt: true,
-  createdAt: true,
-  updatedAt: true,
-  createdBy: {
-    select: {
-      id: true,
-      fullName: true,
-    },
-  },
-  updatedBy: {
-    select: {
-      id: true,
-      fullName: true,
-    },
-  },
-} satisfies Prisma.ProjectWeeklyReportSelect;
-
-function mapSavedWeeklyReport(
-  row: Prisma.ProjectWeeklyReportGetPayload<{ select: typeof weeklyReportSelect }>
-): SavedWeeklyReportDTO {
+function mapSavedWeeklyReport(row: WeeklyReportRow): SavedWeeklyReportDTO {
   const payload =
     row.reportPayload && typeof row.reportPayload === "object" && !Array.isArray(row.reportPayload)
       ? (row.reportPayload as unknown as WeeklyReportPayloadDTO)
@@ -166,108 +140,18 @@ const PRIORITY_WEIGHT: Record<TaskPriority, number> = {
   LOW: 3,
 };
 
-/**
- * Generates an on-demand Weekly Report preview combining GitHub merged PRs and DB Tasks.
- * Strictly restricted to Workspace ADMIN to protect `GITHUB_TOKEN` rate limits.
- */
-export async function generateWeeklyReportPreviewService(
-  actor: AuthContext,
-  projectId: string,
-  rawQuery: unknown,
-  options?: {
-    fetchImpl?: typeof fetch;
-    githubToken?: string | undefined;
-    now?: Date;
-  }
-): Promise<GeneratedWeeklyReportPreviewDTO> {
-  assertAdminWeeklyReportAccess(actor);
-  const validProjectId = parseProjectId(projectId);
-
-  const parsedQuery = weeklyReportGenerateQuerySchema.safeParse(rawQuery);
-  if (!parsedQuery.success) {
-    throw badRequestError(
-      parsedQuery.error.issues[0]?.message ?? "Tham số tổng hợp Báo cáo tuần không hợp lệ.",
-      parsedQuery.error.issues.map((issue) => ({
-        field: issue.path.join(".") || "query",
-        message: issue.message,
-      }))
-    );
-  }
-
-  const query = parsedQuery.data;
-  const project = await prisma.project.findUnique({
-    where: { id: validProjectId },
-    select: {
-      id: true,
-      name: true,
-      status: true,
-      repositoryUrl: true,
-    },
-  });
-
-  if (!project) {
-    throw notFoundError("Không tìm thấy Project yêu cầu.");
-  }
-
-  const now = options?.now ?? new Date();
-  const { fromUtc, toUtc } = parseHcmDateBounds(query.from, query.to);
-  const nextWeekEndUtc = hcmEndOfDay(addDaysToYmd(query.to, 7));
-
-  const [githubResult, activeSprint, rawTasks] = await Promise.all([
-    fetchWeeklyGitHubPullRequests({
-      repositoryUrl: project.repositoryUrl,
-      fromUtc,
-      toUtc,
-      baseBranch: query.baseBranch,
-      excludePromotionMerges: query.excludePromotionMerges,
-      ...(options && "githubToken" in options ? { githubToken: options.githubToken } : {}),
-      ...(options?.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
-    }),
-    prisma.sprint.findFirst({
-      where: {
-        projectId: validProjectId,
-        status: SprintStatus.ACTIVE,
-      },
-      select: {
-        id: true,
-        name: true,
-      },
-    }),
-    prisma.task.findMany({
-      where: { projectId: validProjectId },
-      orderBy: [{ deadline: "asc" }, { createdAt: "asc" }],
-      select: {
-        id: true,
-        title: true,
-        status: true,
-        priority: true,
-        deadline: true,
-        completedAt: true,
-        estimateHours: true,
-        progressNotes: true,
-        sprintId: true,
-        assignees: {
-          where: { removedAt: null },
-          orderBy: [{ assignedAt: "asc" }],
-          select: {
-            user: {
-              select: { fullName: true },
-            },
-          },
-        },
-        subtasks: {
-          select: { isCompleted: true },
-        },
-        dependencies: {
-          select: {
-            dependsOnTask: {
-              select: { status: true },
-            },
-          },
-        },
-      },
-    }),
-  ]);
+function buildWeeklyReportTaskSummary(params: {
+  rawTasks: WeeklyReportTaskPreviewRow[];
+  activeSprint: { id: string; name: string } | null;
+  fromUtc: Date;
+  toUtc: Date;
+  nextWeekEndUtc: Date;
+  now: Date;
+}): {
+  activeSprintSummary: WeeklyReportPayloadDTO["activeSprint"];
+  tasksPayload: WeeklyReportPayloadDTO["tasks"];
+} {
+  const { rawTasks, activeSprint, fromUtc, toUtc, nextWeekEndUtc, now } = params;
 
   let activeSprintSummary: WeeklyReportPayloadDTO["activeSprint"] = null;
   if (activeSprint) {
@@ -378,6 +262,87 @@ export async function generateWeeklyReportPreviewService(
     .slice(0, 15)
     .map(({ priorityWeight: _pw, ...rest }) => rest);
 
+  return {
+    activeSprintSummary,
+    tasksPayload: {
+      completedInWindow,
+      inProgressOrReview,
+      blockersAndOverdue,
+      nextWeekSuggestions,
+      stats: {
+        completedCount: completedInWindow.length,
+        completedPlannedEstimateHours: Number(completedPlannedEstimateHours.toFixed(1)),
+        completedWithEstimateCount,
+        inProgressCount,
+        reviewCount,
+        overdueCount,
+        blockedCount,
+      },
+    },
+  };
+}
+
+/**
+ * Generates an on-demand Weekly Report preview combining GitHub merged PRs and DB Tasks.
+ * Strictly restricted to Workspace ADMIN to protect `GITHUB_TOKEN` rate limits.
+ */
+export async function generateWeeklyReportPreviewService(
+  actor: AuthContext,
+  projectId: string,
+  rawQuery: unknown,
+  options?: {
+    fetchImpl?: typeof fetch;
+    githubToken?: string | undefined;
+    now?: Date;
+  }
+): Promise<GeneratedWeeklyReportPreviewDTO> {
+  assertAdminWeeklyReportAccess(actor);
+  const validProjectId = parseProjectId(projectId);
+
+  const parsedQuery = weeklyReportGenerateQuerySchema.safeParse(rawQuery);
+  if (!parsedQuery.success) {
+    throw badRequestError(
+      parsedQuery.error.issues[0]?.message ?? "Tham số tổng hợp Báo cáo tuần không hợp lệ.",
+      parsedQuery.error.issues.map((issue) => ({
+        field: issue.path.join(".") || "query",
+        message: issue.message,
+      }))
+    );
+  }
+
+  const query = parsedQuery.data;
+  const project = await weeklyReportRepository.findProjectForPreview(validProjectId);
+  if (!project) {
+    throw notFoundError("Không tìm thấy Project yêu cầu.");
+  }
+
+  const now = options?.now ?? new Date();
+  const { fromUtc, toUtc } = parseHcmDateBounds(query.from, query.to);
+  const nextWeekEndUtc = hcmEndOfDay(addDaysToYmd(query.to, 7));
+
+  const [githubResult, activeSprint, rawTasks] = await Promise.all([
+    fetchWeeklyGitHubPullRequests({
+      repositoryUrl: project.repositoryUrl,
+      fromUtc,
+      toUtc,
+      baseBranch: query.baseBranch,
+      excludePromotionMerges: query.excludePromotionMerges,
+      ...(options && "githubToken" in options ? { githubToken: options.githubToken } : {}),
+      ...(options?.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
+    }),
+    weeklyReportRepository.findActiveSprintForPreview(validProjectId),
+    weeklyReportRepository.findTasksForPreview(validProjectId),
+  ]);
+
+  const { activeSprintSummary, tasksPayload } = buildWeeklyReportTaskSummary({
+    rawTasks,
+    activeSprint,
+    fromUtc,
+    toUtc,
+    nextWeekEndUtc,
+    now,
+  });
+
   const payload: WeeklyReportPayloadDTO = {
     projectName: project.name,
     repositoryUrl: project.repositoryUrl,
@@ -395,34 +360,16 @@ export async function generateWeeklyReportPreviewService(
       excludedPromotionCount: githubResult.excludedPromotionCount,
       groups: githubResult.groups,
     },
-    tasks: {
-      completedInWindow,
-      inProgressOrReview,
-      blockersAndOverdue,
-      nextWeekSuggestions,
-      stats: {
-        completedCount: completedInWindow.length,
-        completedPlannedEstimateHours: Number(completedPlannedEstimateHours.toFixed(1)),
-        completedWithEstimateCount,
-        inProgressCount,
-        reviewCount,
-        overdueCount,
-        blockedCount,
-      },
-    },
+    tasks: tasksPayload,
   };
 
-  const defaultTitle = buildDefaultWeeklyReportTitle(query.from, query.to);
-  const markdownReport = formatWeeklyReportMarkdown(payload);
-  const zaloReport = formatWeeklyReportZalo(payload);
-
   return {
-    defaultTitle,
+    defaultTitle: buildDefaultWeeklyReportTitle(query.from, query.to),
     fromDate: query.from,
     toDate: query.to,
     baseBranch: query.baseBranch,
-    markdownReport,
-    zaloReport,
+    markdownReport: formatWeeklyReportMarkdown(payload),
+    zaloReport: formatWeeklyReportZalo(payload),
     payload,
   };
 }
@@ -441,14 +388,8 @@ export async function listProjectWeeklyReportsService(
   await assertProjectReadAccess(actor, validProjectId);
 
   const isAdmin = isWorkspaceAdmin(actor);
-  const rows = await prisma.projectWeeklyReport.findMany({
-    where: {
-      projectId: validProjectId,
-      ...(isAdmin ? {} : { status: WeeklyReportStatus.PUBLISHED }),
-    },
-    orderBy: [{ fromDate: "desc" }, { createdAt: "desc" }],
-    take: 52,
-    select: weeklyReportSelect,
+  const rows = await weeklyReportRepository.listByProject(validProjectId, {
+    publishedOnly: !isAdmin,
   });
 
   return rows.map(mapSavedWeeklyReport);
@@ -477,11 +418,7 @@ export async function saveProjectWeeklyReportService(
   const now = new Date();
 
   const created = await prisma.$transaction(async (tx) => {
-    const project = await tx.project.findUnique({
-      where: { id: validProjectId },
-      select: { id: true, name: true, status: true },
-    });
-
+    const project = await weeklyReportRepository.findProjectSummary(validProjectId, tx);
     if (!project) {
       throw notFoundError("Không tìm thấy Project yêu cầu.");
     }
@@ -493,8 +430,8 @@ export async function saveProjectWeeklyReportService(
       );
     }
 
-    const row = await tx.projectWeeklyReport.create({
-      data: {
+    const row = await weeklyReportRepository.create(
+      {
         projectId: validProjectId,
         createdById: actor.userId,
         updatedById: actor.userId,
@@ -508,11 +445,11 @@ export async function saveProjectWeeklyReportService(
         reportPayload: input.reportPayload as Prisma.InputJsonValue,
         publishedAt: input.status === "PUBLISHED" ? now : null,
       },
-      select: weeklyReportSelect,
-    });
+      tx
+    );
 
-    await tx.activityLog.create({
-      data: {
+    await weeklyReportRepository.createActivityLog(
+      {
         userId: actor.userId,
         projectId: validProjectId,
         action:
@@ -530,7 +467,8 @@ export async function saveProjectWeeklyReportService(
           status: input.status,
         },
       },
-    });
+      tx
+    );
 
     return row;
   });
@@ -564,14 +502,8 @@ export async function updateProjectWeeklyReportService(
 
   const updated = await prisma.$transaction(async (tx) => {
     const [project, existing] = await Promise.all([
-      tx.project.findUnique({
-        where: { id: validProjectId },
-        select: { id: true, status: true },
-      }),
-      tx.projectWeeklyReport.findFirst({
-        where: { id: validReportId, projectId: validProjectId },
-        select: { id: true, title: true, status: true, publishedAt: true },
-      }),
+      weeklyReportRepository.findProjectStatus(validProjectId, tx),
+      weeklyReportRepository.findByIdInProject(validReportId, validProjectId, tx),
     ]);
 
     if (!project) {
@@ -591,9 +523,9 @@ export async function updateProjectWeeklyReportService(
     const nextPublishedAt =
       nextStatus === WeeklyReportStatus.PUBLISHED ? (existing.publishedAt ?? now) : null;
 
-    const row = await tx.projectWeeklyReport.update({
-      where: { id: existing.id },
-      data: {
+    const row = await weeklyReportRepository.update(
+      existing.id,
+      {
         updatedById: actor.userId,
         ...(input.title !== undefined ? { title: input.title } : {}),
         ...(input.markdownContent !== undefined ? { markdownContent: input.markdownContent } : {}),
@@ -604,12 +536,12 @@ export async function updateProjectWeeklyReportService(
         status: nextStatus,
         publishedAt: nextPublishedAt,
       },
-      select: weeklyReportSelect,
-    });
+      tx
+    );
 
     if (input.status && input.status !== existing.status) {
-      await tx.activityLog.create({
-        data: {
+      await weeklyReportRepository.createActivityLog(
+        {
           userId: actor.userId,
           projectId: validProjectId,
           action:
@@ -623,7 +555,8 @@ export async function updateProjectWeeklyReportService(
               ? `Công khai Báo cáo tuần "${row.title}"`
               : `Gỡ công khai Báo cáo tuần "${row.title}" về trạng thái Nháp`,
         },
-      });
+        tx
+      );
     }
 
     return row;
@@ -643,14 +576,8 @@ export async function deleteProjectWeeklyReportService(
 
   await prisma.$transaction(async (tx) => {
     const [project, existing] = await Promise.all([
-      tx.project.findUnique({
-        where: { id: validProjectId },
-        select: { id: true, status: true },
-      }),
-      tx.projectWeeklyReport.findFirst({
-        where: { id: validReportId, projectId: validProjectId },
-        select: { id: true, title: true },
-      }),
+      weeklyReportRepository.findProjectStatus(validProjectId, tx),
+      weeklyReportRepository.findByIdInProject(validReportId, validProjectId, tx),
     ]);
 
     if (!project) {
@@ -666,12 +593,10 @@ export async function deleteProjectWeeklyReportService(
       throw notFoundError("Không tìm thấy Báo cáo tuần yêu cầu.");
     }
 
-    await tx.projectWeeklyReport.delete({
-      where: { id: existing.id },
-    });
+    await weeklyReportRepository.delete(existing.id, tx);
 
-    await tx.activityLog.create({
-      data: {
+    await weeklyReportRepository.createActivityLog(
+      {
         userId: actor.userId,
         projectId: validProjectId,
         action: "WEEKLY_REPORT_DELETED",
@@ -679,7 +604,8 @@ export async function deleteProjectWeeklyReportService(
         entityId: existing.id,
         description: `Xóa Báo cáo tuần "${existing.title}"`,
       },
-    });
+      tx
+    );
   });
 
   return { deletedId: validReportId };

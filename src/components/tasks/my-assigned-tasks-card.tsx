@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { updateTaskStatusAction } from "@/modules/tasks/task.actions";
-import type { MyAssignedTaskDTO } from "@/modules/tasks/task.repository";
+import type { MyAssignedTaskDTO } from "@/modules/tasks/task.types";
 
 function formatDateVi(value: Date | string): string {
   const date = typeof value === "string" ? new Date(value) : value;

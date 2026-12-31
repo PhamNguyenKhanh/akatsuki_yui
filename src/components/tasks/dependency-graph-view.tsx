@@ -3,14 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { TaskStatus } from "@prisma/client";
-import {
-  Flame,
-  GitBranch,
-  Maximize2,
-  Route,
-  ZoomIn,
-  ZoomOut,
-} from "lucide-react";
+import { Flame, GitBranch, Maximize2, Route, ZoomIn, ZoomOut } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,10 +15,7 @@ import {
   type DependencyGraphNodeDTO,
 } from "@/modules/tasks/dependency-graph.engine";
 
-const STATUS_META: Record<
-  TaskStatus,
-  { label: string; accent: string; badgeClass: string }
-> = {
+const STATUS_META: Record<TaskStatus, { label: string; accent: string; badgeClass: string }> = {
   [TaskStatus.TODO]: {
     label: "To Do",
     accent: "#64748b",
@@ -48,10 +38,7 @@ const STATUS_META: Record<
   },
 };
 
-function computeConnectedChain(
-  startId: string,
-  edges: DependencyGraphDTO["edges"]
-): Set<string> {
+function computeConnectedChain(startId: string, edges: DependencyGraphDTO["edges"]): Set<string> {
   const result = new Set<string>([startId]);
 
   // Traverse upstream (predecessors)
@@ -107,9 +94,7 @@ export function DependencyGraphView({
 
   // Compact layout when hiding isolated nodes so there are no vertical gaps
   const { visibleNodes, positionedMap, canvasWidth, canvasHeight } = React.useMemo(() => {
-    const filtered = connectedOnly
-      ? graph.nodes.filter((node) => !node.isIsolated)
-      : graph.nodes;
+    const filtered = connectedOnly ? graph.nodes.filter((node) => !node.isIsolated) : graph.nodes;
 
     const byLayer = new Map<number, DependencyGraphNodeDTO[]>();
     let maxLayer = 0;
@@ -407,7 +392,9 @@ export function DependencyGraphView({
                       fill="none"
                       stroke={strokeColor}
                       strokeWidth={edge.isCritical ? 2.5 : 1.75}
-                      strokeDasharray={!edge.isBlockingActive && !edge.isCritical ? "4 3" : undefined}
+                      strokeDasharray={
+                        !edge.isBlockingActive && !edge.isCritical ? "4 3" : undefined
+                      }
                       markerEnd={markerEnd}
                       opacity={isHighlighted ? 0.95 : 0.16}
                       style={{ transition: "opacity 150ms ease" }}

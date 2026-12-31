@@ -665,6 +665,10 @@ describe("Sprint 4 Business Rules & Unit Tests", () => {
             },
           ],
           dependencies: [],
+          dependents: [],
+          history: [],
+          comments: [],
+          lastNudgedAt: null,
           _count: { dependents: 0 },
         },
         {
@@ -688,6 +692,10 @@ describe("Sprint 4 Business Rules & Unit Tests", () => {
           updatedAt: new Date("2026-11-01T00:00:00.000Z"),
           assignees: [],
           dependencies: [],
+          dependents: [],
+          history: [],
+          comments: [],
+          lastNudgedAt: null,
           _count: { dependents: 0 },
         },
       ]);

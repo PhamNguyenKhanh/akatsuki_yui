@@ -68,9 +68,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
           <Alert>
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
             <AlertTitle>Đặt lại mật khẩu thành công</AlertTitle>
-            <AlertDescription>
-              Đang chuyển hướng về trang đăng nhập...
-            </AlertDescription>
+            <AlertDescription>Đang chuyển hướng về trang đăng nhập...</AlertDescription>
           </Alert>
         ) : (
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">

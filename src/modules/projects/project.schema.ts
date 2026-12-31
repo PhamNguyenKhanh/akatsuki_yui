@@ -20,7 +20,8 @@ const optionalRepositoryUrlSchema = z
   .optional()
   .transform((value) => (value && value.length > 0 ? value : null))
   .refine((value) => (value === null ? true : isSafeHttpUrl(value)), {
-    message: "Repository URL phải bắt đầu bằng http:// hoặc https:// và không chứa thông tin đăng nhập.",
+    message:
+      "Repository URL phải bắt đầu bằng http:// hoặc https:// và không chứa thông tin đăng nhập.",
   });
 
 const technologiesSchema = z
@@ -44,16 +45,20 @@ const technologiesSchema = z
 
 const startDateInputSchema = z.preprocess(
   (raw) => parseHcmStartDateInput(raw),
-  z.coerce.date({ message: "Ngày không hợp lệ." }).refine((value) => !Number.isNaN(value.getTime()), {
-    message: "Ngày không hợp lệ.",
-  })
+  z.coerce
+    .date({ message: "Ngày không hợp lệ." })
+    .refine((value) => !Number.isNaN(value.getTime()), {
+      message: "Ngày không hợp lệ.",
+    })
 );
 
 const endDateInputSchema = z.preprocess(
   (raw) => parseHcmEndDateInput(raw),
-  z.coerce.date({ message: "Ngày không hợp lệ." }).refine((value) => !Number.isNaN(value.getTime()), {
-    message: "Ngày không hợp lệ.",
-  })
+  z.coerce
+    .date({ message: "Ngày không hợp lệ." })
+    .refine((value) => !Number.isNaN(value.getTime()), {
+      message: "Ngày không hợp lệ.",
+    })
 );
 
 const optionalUuidSchema = z

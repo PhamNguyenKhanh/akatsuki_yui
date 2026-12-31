@@ -4,7 +4,7 @@ import { AppError, badRequestError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { PERMISSIONS } from "@/modules/authorization/constants";
 import { assertPermission, hasPermission } from "@/modules/authorization/policy.service";
-import { assertProjectReadAccess, parseProjectId } from "@/modules/projects/project.access";
+import { assertProjectReadAccess, parseProjectId } from "@/modules/authorization/project-access";
 import { parseSprintInput } from "@/modules/sprints/sprint.access";
 import { kanbanQuerySchema } from "@/modules/sprints/sprint.schema";
 import {
@@ -17,10 +17,7 @@ import {
   taskSummarySelect,
   type TaskSummaryDTO,
 } from "@/modules/tasks/task.repository";
-import {
-  getStaleTasksForProject,
-  type StaleTaskItemDTO,
-} from "@/modules/tasks/task-stale.service";
+import { getStaleTasksForProject, type StaleTaskItemDTO } from "@/modules/tasks/task-stale.service";
 import type { AuthContext } from "@/types/auth";
 
 export interface KanbanTaskPermissionsDTO {

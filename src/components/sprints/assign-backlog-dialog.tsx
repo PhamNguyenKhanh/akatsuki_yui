@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { assignTasksToSprintAction } from "@/modules/sprints/sprint.actions";
-import type { TaskSummaryDTO } from "@/modules/tasks/task.repository";
+import type { TaskSummaryDTO } from "@/modules/tasks/task.types";
 
 interface AssignBacklogDialogProps {
   open: boolean;

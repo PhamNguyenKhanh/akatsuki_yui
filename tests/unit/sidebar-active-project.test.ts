@@ -11,6 +11,7 @@ const { usePathnameMock } = vi.hoisted(() => ({
 
 vi.mock("next/navigation", () => ({
   usePathname: usePathnameMock,
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
 }));
 
 vi.mock("next/link", () => ({
@@ -94,7 +95,7 @@ describe("Sidebar Active Project Dropdown", () => {
     vi.clearAllMocks();
   });
 
-  it("builds all 7 active project quick links when user has TASK_READ, SPRINT_READ, SCHEDULE_READ and MEETING_READ", () => {
+  it("builds all 9 active project quick links when user has PROJECT_READ, TASK_READ, SPRINT_READ, SCHEDULE_READ and MEETING_READ", () => {
     const items = buildActiveProjectSubItems(ACTIVE_PROJECT, fullProjectMember.permissions);
 
     expect(items.map((i) => ({ key: i.key, label: i.label, href: i.href }))).toEqual([
@@ -119,6 +120,11 @@ describe("Sidebar Active Project Dropdown", () => {
         href: `/projects/${ACTIVE_PROJECT.id}/backlog`,
       },
       {
+        key: "dependencies",
+        label: "Sơ đồ phụ thuộc",
+        href: `/projects/${ACTIVE_PROJECT.id}/dependencies`,
+      },
+      {
         key: "schedule",
         label: "Lịch bận (Schedule)",
         href: `/projects/${ACTIVE_PROJECT.id}/schedule`,
@@ -133,6 +139,11 @@ describe("Sidebar Active Project Dropdown", () => {
         label: "Biên bản họp",
         href: `/projects/${ACTIVE_PROJECT.id}/minutes`,
       },
+      {
+        key: "standup",
+        label: "Daily Check-in",
+        href: `/projects/${ACTIVE_PROJECT.id}/standup`,
+      },
     ]);
   });
 
@@ -141,13 +152,13 @@ describe("Sidebar Active Project Dropdown", () => {
       PERMISSIONS.PROJECT_READ,
       PERMISSIONS.TASK_READ,
     ]);
-    expect(tasksOnly.map((i) => i.key)).toEqual(["tasks"]);
+    expect(tasksOnly.map((i) => i.key)).toEqual(["tasks", "dependencies", "standup"]);
 
     const sprintsOnly = buildActiveProjectSubItems(ACTIVE_PROJECT, [
       PERMISSIONS.PROJECT_READ,
       PERMISSIONS.SPRINT_READ,
     ]);
-    expect(sprintsOnly.map((i) => i.key)).toEqual(["sprints"]);
+    expect(sprintsOnly.map((i) => i.key)).toEqual(["sprints", "standup"]);
 
     expect(buildActiveProjectSubItems(null, fullProjectMember.permissions)).toEqual([]);
   });

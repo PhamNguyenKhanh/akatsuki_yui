@@ -1,7 +1,7 @@
 import "server-only";
 import { TaskStatus, type Prisma } from "@prisma/client";
 import { conflictError } from "@/lib/errors";
-import { formatTaskCode } from "@/modules/tasks/task.schema";
+import { formatTaskCode } from "@/lib/domain-primitives";
 
 /**
  * DEC-009 / BR-MEM-005 guard invoked inside removeProjectMemberService transaction:

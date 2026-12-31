@@ -117,13 +117,14 @@ import {
   sanitizeGoogleDriveReadUrl,
   sanitizeInternalTargetPath,
 } from "@/lib/safe-url";
-import { buildContentSecurityPolicy, buildSecurityHeaders, shouldEnableHsts } from "@/lib/security-headers";
+import {
+  buildContentSecurityPolicy,
+  buildSecurityHeaders,
+  shouldEnableHsts,
+} from "@/lib/security-headers";
 import { emailSchema, isStrictSingleEmailAddress } from "@/lib/validations/common";
 import { logoutAction } from "@/modules/auth/auth.actions";
-import {
-  authenticateCredentials,
-  revokeUserSessionOnLogout,
-} from "@/modules/auth/auth.service";
+import { authenticateCredentials, revokeUserSessionOnLogout } from "@/modules/auth/auth.service";
 import { PERMISSIONS, ROLES } from "@/modules/authorization/constants";
 import { mapDocumentToDTO } from "@/modules/documents/document.repository";
 import { mapNotificationToDTO } from "@/modules/notifications/notification.repository";
@@ -246,9 +247,9 @@ describe("Security Remediation Unit Regression Suite (SEC-01 .. SEC-11)", () => 
       expect(extractClientIpFromHeaders(spoofed)).toBe("unknown");
 
       process.env.VERCEL = "1";
-      expect(
-        extractClientIpFromHeaders(new Headers({ "x-forwarded-for": "198.51.100.77" }))
-      ).toBe("unknown");
+      expect(extractClientIpFromHeaders(new Headers({ "x-forwarded-for": "198.51.100.77" }))).toBe(
+        "unknown"
+      );
       expect(
         extractClientIpFromHeaders(
           new Headers({ "x-vercel-forwarded-for": "203.0.113.55:44321, 10.0.0.1" })
@@ -264,7 +265,9 @@ describe("Security Remediation Unit Regression Suite (SEC-01 .. SEC-11)", () => 
 
     it("keys password-change rate limiting solely by userId and caches real remaining count in AsyncLocalStorage Map", async () => {
       let currentCnt = 0;
-      prismaMock.$queryRaw.mockImplementation(async () => [{ cnt: currentCnt, oldest: new Date() }]);
+      prismaMock.$queryRaw.mockImplementation(async () => [
+        { cnt: currentCnt, oldest: new Date() },
+      ]);
       prismaMock.$executeRaw.mockImplementation(async (strings: TemplateStringsArray) => {
         if (strings.join("").includes("INSERT INTO")) {
           currentCnt += 1;
@@ -551,15 +554,11 @@ describe("Security Remediation Unit Regression Suite (SEC-01 .. SEC-11)", () => 
       expect(prodCsp).toContain("frame-ancestors 'none'");
 
       // Local next start (NODE_ENV=production without VERCEL_ENV=production) must NOT emit HSTS
-      expect(shouldEnableHsts({ NODE_ENV: "production", NEXT_PUBLIC_APP_URL: "https://example.com" })).toBe(
-        false
-      );
       expect(
-        shouldEnableHsts({ NODE_ENV: "production", VERCEL_ENV: "preview" })
+        shouldEnableHsts({ NODE_ENV: "production", NEXT_PUBLIC_APP_URL: "https://example.com" })
       ).toBe(false);
-      expect(
-        shouldEnableHsts({ NODE_ENV: "production", VERCEL_ENV: "production" })
-      ).toBe(true);
+      expect(shouldEnableHsts({ NODE_ENV: "production", VERCEL_ENV: "preview" })).toBe(false);
+      expect(shouldEnableHsts({ NODE_ENV: "production", VERCEL_ENV: "production" })).toBe(true);
 
       const prodHeaders = buildSecurityHeaders({
         isProd: true,
@@ -601,7 +600,9 @@ describe("Security Remediation Unit Regression Suite (SEC-01 .. SEC-11)", () => 
       prismaMock.task.findUnique.mockResolvedValue(doneTaskRow);
       prismaMock.project.findUnique.mockResolvedValue(activeProjectRow);
 
-      await expect(updateTaskService(leaderActor, TASK_ID, { title: "Edit" })).rejects.toMatchObject({
+      await expect(
+        updateTaskService(leaderActor, TASK_ID, { title: "Edit" })
+      ).rejects.toMatchObject({
         statusCode: 409,
         code: "TASK_ALREADY_COMPLETED",
       });
@@ -713,7 +714,9 @@ describe("Security Remediation Unit Regression Suite (SEC-01 .. SEC-11)", () => 
         updateProjectService(leaderActor, PROJECT_ID, { instructorId: LEADER_ID })
       ).rejects.toMatchObject({ statusCode: 409 });
 
-      prismaMock.user.findMany.mockResolvedValueOnce([{ id: USER_2_ID, status: UserStatus.ACTIVE }]);
+      prismaMock.user.findMany.mockResolvedValueOnce([
+        { id: USER_2_ID, status: UserStatus.ACTIVE },
+      ]);
       prismaMock.projectMember.findFirst.mockResolvedValueOnce({
         id: "pm-2",
         projectRole: "MEMBER",
@@ -778,7 +781,9 @@ describe("Security Remediation Unit Regression Suite (SEC-01 .. SEC-11)", () => 
       });
       authMock.mockResolvedValue({ user: { id: USER_2_ID, tokenVersion: 0 } });
       const res = await projectCandidatesRouteGet(
-        new NextRequest(`http://localhost/api/v1/projects/candidates?kind=member&projectId=${PROJECT_ID}`)
+        new NextRequest(
+          `http://localhost/api/v1/projects/candidates?kind=member&projectId=${PROJECT_ID}`
+        )
       );
       expect(res.status).toBe(403);
       expect(res.headers.get("cache-control")).toContain("no-store");

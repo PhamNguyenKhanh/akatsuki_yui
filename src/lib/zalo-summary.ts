@@ -396,7 +396,9 @@ export function formatDailyStandupZaloSummary(input: DailyStandupZaloSummaryInpu
   } else {
     for (const entry of input.entries) {
       lines.push("");
-      lines.push(entry.hasBlocker ? `🚨 ${entry.memberName} (ĐANG BỊ KẸT)` : `👤 ${entry.memberName}`);
+      lines.push(
+        entry.hasBlocker ? `🚨 ${entry.memberName} (ĐANG BỊ KẸT)` : `👤 ${entry.memberName}`
+      );
       lines.push(`• Hôm qua: ${entry.yesterdaySummary.replace(/\r?\n+/g, "; ").trim()}`);
       lines.push(`• Hôm nay: ${entry.todayPlan.replace(/\r?\n+/g, "; ").trim()}`);
       if (entry.hasBlocker && entry.blockers?.trim()) {

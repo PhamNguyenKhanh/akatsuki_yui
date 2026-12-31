@@ -6,18 +6,13 @@ import {
   TaskStatus,
   UserStatus,
 } from "@prisma/client";
-import {
-  badRequestError,
-  conflictError,
-  forbiddenError,
-  notFoundError,
-} from "@/lib/errors";
+import { badRequestError, conflictError, forbiddenError, notFoundError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { getUserNotificationsChannel, PUSHER_EVENTS } from "@/lib/pusher-channels";
 import { triggerPusherEvent } from "@/lib/pusher-server";
 import { PERMISSIONS, ROLES } from "@/modules/authorization/constants";
 import { assertPermission } from "@/modules/authorization/policy.service";
-import { assertProjectReadAccess } from "@/modules/projects/project.access";
+import { assertProjectReadAccess } from "@/modules/authorization/project-access";
 import { parseTaskId } from "@/modules/tasks/task.access";
 import {
   computeCooldownRemainingMinutes,
@@ -95,9 +90,7 @@ export async function nudgeTaskService(
       }
     }
     if (recipientIdSet.size === 0) {
-      throw badRequestError(
-        "Task chưa có thành viên thực hiện nào khác để gửi nhắc nhẹ."
-      );
+      throw badRequestError("Task chưa có thành viên thực hiện nào khác để gửi nhắc nhẹ.");
     }
   } else {
     // TaskStatus.REVIEW -> notify project Leaders + active workspace Admins
@@ -136,9 +129,7 @@ export async function nudgeTaskService(
     }
 
     if (recipientIdSet.size === 0) {
-      throw badRequestError(
-        "Không có Leader hoặc Admin nào khác để gửi nhắc duyệt Task này."
-      );
+      throw badRequestError("Không có Leader hoặc Admin nào khác để gửi nhắc duyệt Task này.");
     }
   }
 

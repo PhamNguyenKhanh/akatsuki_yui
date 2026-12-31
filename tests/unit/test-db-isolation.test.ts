@@ -60,9 +60,7 @@ describe("DEC-066 Mandatory Test Database Isolation Guard", () => {
       expect(msg).not.toContain("akatsuki_yui");
     }
 
-    const scrubbed = sanitizeDatabaseErrorText(
-      `Failed connecting to ${secretDbUrl} cleanly`
-    );
+    const scrubbed = sanitizeDatabaseErrorText(`Failed connecting to ${secretDbUrl} cleanly`);
     expect(scrubbed).toBe("Failed connecting to [REDACTED_DB_URL] cleanly");
   });
 

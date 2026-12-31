@@ -24,6 +24,9 @@ const {
     sprint: {
       findMany: vi.fn(),
     },
+    task: {
+      findMany: vi.fn().mockResolvedValue([]),
+    },
   },
   projectAccessMock: {
     assertProjectReadAccess: vi.fn(),
@@ -51,7 +54,7 @@ vi.mock("@/lib/prisma", () => ({
   prisma: prismaMock,
 }));
 
-vi.mock("@/modules/projects/project.access", () => projectAccessMock);
+vi.mock("@/modules/authorization/project-access", () => projectAccessMock);
 vi.mock("@/modules/projects/project.repository", () => ({
   projectRepository: projectRepoMock,
 }));

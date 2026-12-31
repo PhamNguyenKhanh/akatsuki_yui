@@ -156,4 +156,29 @@ export const userRepository = {
       },
     });
   },
+
+  async findRecentAuditLogsForUser(userId: string, limit = 10) {
+    const safeLimit = Math.min(Math.max(Math.trunc(limit), 1), 100);
+    return prisma.auditLog.findMany({
+      where: {
+        entityType: "User",
+        entityId: userId,
+      },
+      orderBy: { createdAt: "desc" },
+      take: safeLimit,
+      select: {
+        id: true,
+        action: true,
+        oldValue: true,
+        newValue: true,
+        createdAt: true,
+        actor: {
+          select: {
+            fullName: true,
+            email: true,
+          },
+        },
+      },
+    });
+  },
 };

@@ -52,9 +52,27 @@ interface PaletteItem {
 }
 
 const QUICK_NAV_ITEMS: PaletteItem[] = [
-  { key: "nav-dashboard", group: "Điều hướng nhanh", label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { key: "nav-projects", group: "Điều hướng nhanh", label: "Danh sách Dự án", href: "/projects", icon: FolderKanban },
-  { key: "nav-documents", group: "Điều hướng nhanh", label: "Thư viện Tài liệu", href: "/documents", icon: FileText },
+  {
+    key: "nav-dashboard",
+    group: "Điều hướng nhanh",
+    label: "Dashboard",
+    href: "/dashboard",
+    icon: LayoutDashboard,
+  },
+  {
+    key: "nav-projects",
+    group: "Điều hướng nhanh",
+    label: "Danh sách Dự án",
+    href: "/projects",
+    icon: FolderKanban,
+  },
+  {
+    key: "nav-documents",
+    group: "Điều hướng nhanh",
+    label: "Thư viện Tài liệu",
+    href: "/documents",
+    icon: FileText,
+  },
 ];
 
 export function GlobalCommandPalette() {
@@ -251,14 +269,18 @@ export function GlobalCommandPalette() {
                         onMouseEnter={() => setActiveIndex(idx)}
                         className={cn(
                           "flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm transition-colors",
-                          idx === activeIndex ? "bg-accent text-accent-foreground" : "hover:bg-accent/60"
+                          idx === activeIndex
+                            ? "bg-accent text-accent-foreground"
+                            : "hover:bg-accent/60"
                         )}
                       >
                         <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-medium">{item.label}</p>
                           {item.sublabel && (
-                            <p className="truncate text-xs text-muted-foreground">{item.sublabel}</p>
+                            <p className="truncate text-xs text-muted-foreground">
+                              {item.sublabel}
+                            </p>
                           )}
                         </div>
                       </button>

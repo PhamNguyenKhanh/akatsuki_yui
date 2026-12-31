@@ -15,7 +15,7 @@ import {
   assertProjectReadAccess,
   buildAccessibleProjectsWhere,
   isWorkspaceAdmin,
-} from "@/modules/projects/project.access";
+} from "@/modules/authorization/project-access";
 import {
   computeProjectTimelineProgress,
   type ProjectTimelineProgressDTO,
@@ -31,10 +31,7 @@ import type {
 } from "@/modules/tasks/task.repository";
 import { taskRepository } from "@/modules/tasks/task.repository";
 import { listMyAssignedTasksService } from "@/modules/tasks/task.service";
-import {
-  getStaleTasksForProject,
-  type StaleTaskItemDTO,
-} from "@/modules/tasks/task-stale.service";
+import { getStaleTasksForProject, type StaleTaskItemDTO } from "@/modules/tasks/task-stale.service";
 import {
   getDashboardTodayStandupService,
   type DashboardTodayStandupDTO,

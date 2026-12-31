@@ -1,5 +1,5 @@
 import { TaskHistoryAction, TaskPriority, TaskStatus } from "@prisma/client";
-import type { TaskHistoryItemDTO } from "@/modules/tasks/task-history.repository";
+import type { TaskHistoryItemDTO } from "@/modules/tasks/task.types";
 
 export interface HistorySummaryChip {
   kind: "transition" | "added" | "removed" | "neutral";
@@ -109,7 +109,9 @@ function formatFieldValue(key: string, value: unknown): string {
   }
 
   if (key === "referenceLinks" && Array.isArray(value)) {
-    const links = value.filter((item): item is string => typeof item === "string" && item.trim().length > 0);
+    const links = value.filter(
+      (item): item is string => typeof item === "string" && item.trim().length > 0
+    );
     return links.length > 0 ? links.join(", ") : "Chưa có";
   }
 
@@ -182,7 +184,13 @@ export function getHistorySummaryChip(item: TaskHistoryItemDTO): HistorySummaryC
       if (keys.length === 1) {
         const key = keys[0];
         const fieldLabel = FIELD_LABELS[key] ?? key;
-        if (key === "priority" || key === "deadline" || key === "startDate" || key === "estimateHours" || key === "progressPercent") {
+        if (
+          key === "priority" ||
+          key === "deadline" ||
+          key === "startDate" ||
+          key === "estimateHours" ||
+          key === "progressPercent"
+        ) {
           return {
             kind: "transition",
             from: `${fieldLabel}: ${formatFieldValue(key, oldRec?.[key])}`,
@@ -194,7 +202,9 @@ export function getHistorySummaryChip(item: TaskHistoryItemDTO): HistorySummaryC
 
       const labels = keys.map((key) => FIELD_LABELS[key] ?? key);
       const preview =
-        labels.length <= 3 ? labels.join(", ") : `${labels.slice(0, 2).join(", ")} +${labels.length - 2}`;
+        labels.length <= 3
+          ? labels.join(", ")
+          : `${labels.slice(0, 2).join(", ")} +${labels.length - 2}`;
       return { kind: "neutral", text: preview };
     }
 
@@ -235,7 +245,8 @@ export function getHistoryDetailRows(item: TaskHistoryItemDTO): HistoryDetailRow
     const rec = item.action === TaskHistoryAction.ASSIGNEE_ADDED ? newRec : oldRec;
     const fullName = asNonEmptyString(rec?.fullName);
     const email = asNonEmptyString(rec?.email);
-    const display = fullName && email ? `${fullName} (${email})` : (fullName ?? email ?? "Không rõ");
+    const display =
+      fullName && email ? `${fullName} (${email})` : (fullName ?? email ?? "Không rõ");
     return [
       {
         key: "assignee",

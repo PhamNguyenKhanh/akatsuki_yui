@@ -29,8 +29,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { SprintTargetOptionDTO } from "@/modules/sprints/sprint.repository";
-import type { TaskSummaryDTO } from "@/modules/tasks/task.repository";
+import type { SprintTargetOptionDTO } from "@/modules/sprints/sprint.types";
+import type { TaskSummaryDTO } from "@/modules/tasks/task.types";
 
 const ALL_VALUE = "__ALL__";
 const UNASSIGNED_VALUE = "__UNASSIGNED__";

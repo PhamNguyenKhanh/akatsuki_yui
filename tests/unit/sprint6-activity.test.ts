@@ -310,7 +310,9 @@ describe("Sprint 6 Package 2 — Unified Activity History & Cursor Pagination", 
     expect(prismaMock.activityLog.findMany).not.toHaveBeenCalled();
     const taskSearchWhere = prismaMock.taskHistory.findMany.mock.calls[0]?.[0]?.where;
     expect(JSON.stringify(taskSearchWhere)).toContain("Sprint 1");
-    expect(JSON.stringify(taskSearchWhere)).toContain(`"action":"${TaskHistoryAction.STATUS_CHANGED}"`);
+    expect(JSON.stringify(taskSearchWhere)).toContain(
+      `"action":"${TaskHistoryAction.STATUS_CHANGED}"`
+    );
 
     prismaMock.activityLog.findMany.mockClear();
     prismaMock.taskHistory.findMany.mockClear();
@@ -341,7 +343,9 @@ describe("Sprint 6 Package 2 — Unified Activity History & Cursor Pagination", 
 
     const actorFilterWhere = prismaMock.user.findMany.mock.calls[0]?.[0]?.where;
     expect(JSON.stringify(actorFilterWhere)).toContain("taskHistoryEntries");
-    expect(JSON.stringify(actorFilterWhere)).toContain(`"assignees":{"some":{"userId":"${MEMBER_ID}"}}`);
+    expect(JSON.stringify(actorFilterWhere)).toContain(
+      `"assignees":{"some":{"userId":"${MEMBER_ID}"}}`
+    );
     expect(JSON.stringify(actorFilterWhere)).not.toContain("projectMemberships");
   });
 });

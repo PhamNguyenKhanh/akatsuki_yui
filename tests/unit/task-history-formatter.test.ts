@@ -34,7 +34,10 @@ describe("task-history-formatter", () => {
     const assigned = makeItem({
       action: TaskHistoryAction.SPRINT_ASSIGNED,
       oldValue: { sprintId: null },
-      newValue: { sprintId: "b981919f-8092-4f9e-8fb3-d3c4276f40aa", sprintName: "Sprint 0 - Preparation" },
+      newValue: {
+        sprintId: "b981919f-8092-4f9e-8fb3-d3c4276f40aa",
+        sprintName: "Sprint 0 - Preparation",
+      },
     });
 
     expect(getHistorySummaryChip(assigned)).toEqual({

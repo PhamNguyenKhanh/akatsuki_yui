@@ -69,7 +69,8 @@ export const RATE_LIMIT_RULES: Record<RateLimitScope, RateLimitRule> = {
     limit: 3,
     windowMs: 15 * 60 * 1000,
     failClosed: true,
-    blockMessage: "Bạn đã yêu cầu gửi email đặt lại mật khẩu quá nhiều lần. Vui lòng thử lại sau 15 phút.",
+    blockMessage:
+      "Bạn đã yêu cầu gửi email đặt lại mật khẩu quá nhiều lần. Vui lòng thử lại sau 15 phút.",
   },
   [RATE_LIMIT_SCOPES.ADMIN_DELIVERY_RETRY_USER]: {
     scope: RATE_LIMIT_SCOPES.ADMIN_DELIVERY_RETRY_USER,
@@ -202,10 +203,7 @@ export async function getRequestClientIp(explicitHeaders?: Headers | null): Prom
 
 function hasRealDatabasePrimitives(): boolean {
   const candidate = prisma as { $transaction?: unknown; $queryRaw?: unknown };
-  return (
-    typeof candidate.$transaction === "function" &&
-    typeof candidate.$queryRaw === "function"
-  );
+  return typeof candidate.$transaction === "function" && typeof candidate.$queryRaw === "function";
 }
 
 interface SlidingWindowRow {

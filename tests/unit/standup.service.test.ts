@@ -33,9 +33,9 @@ vi.mock("@/lib/pusher-server", () => ({
   triggerPusherEvent: triggerPusherEventMock,
 }));
 
-vi.mock("@/modules/projects/project.access", async () => {
-  const actual = await vi.importActual<typeof import("@/modules/projects/project.access")>(
-    "@/modules/projects/project.access"
+vi.mock("@/modules/authorization/project-access", async () => {
+  const actual = await vi.importActual<typeof import("@/modules/authorization/project-access")>(
+    "@/modules/authorization/project-access"
   );
   return {
     ...actual,
@@ -80,7 +80,11 @@ describe("Daily Standup Service & Zalo Formatter", () => {
     prismaMock.taskHistory.findMany.mockResolvedValue([
       {
         action: TaskHistoryAction.REVIEW_SUBMITTED,
-        task: { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", title: "Inventory API", status: TaskStatus.REVIEW },
+        task: {
+          id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          title: "Inventory API",
+          status: TaskStatus.REVIEW,
+        },
       },
     ]);
     prismaMock.taskSubtask.findMany.mockResolvedValue([
@@ -90,7 +94,11 @@ describe("Daily Standup Service & Zalo Formatter", () => {
       },
     ]);
     prismaMock.task.findMany.mockResolvedValue([
-      { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", title: "Combat UI", status: TaskStatus.IN_PROGRESS },
+      {
+        id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        title: "Combat UI",
+        status: TaskStatus.IN_PROGRESS,
+      },
       { id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", title: "Audio FX", status: TaskStatus.TODO },
     ]);
 
@@ -121,7 +129,11 @@ describe("Daily Standup Service & Zalo Formatter", () => {
       updatedAt: now,
     });
     prismaMock.notification.create.mockImplementation(
-      async ({ data }: { data: { userId: string; title: string; message: string; targetUrl: string } }) => ({
+      async ({
+        data,
+      }: {
+        data: { userId: string; title: string; message: string; targetUrl: string };
+      }) => ({
         id: `notif-${data.userId}`,
         userId: data.userId,
         title: data.title,

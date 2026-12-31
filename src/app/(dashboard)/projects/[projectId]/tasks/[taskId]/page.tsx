@@ -14,16 +14,15 @@ import { isAssignableProjectRole } from "@/modules/project-members/member.schema
 import { listProjectMembersService } from "@/modules/project-members/member.service";
 import { getProjectGamificationOverviewService } from "@/modules/gamification/gamification.service";
 import { isWorkspaceAdmin } from "@/modules/projects/project.access";
+import { getProjectMemberWorkloadsService } from "@/modules/tasks/task-assignment.service";
 import {
   listTaskCommentsService,
   listTaskMentionableMembersService,
 } from "@/modules/tasks/task-comment.service";
 import { listTaskSubtasksService } from "@/modules/tasks/task-subtask.service";
 import { listTaskHistoryService } from "@/modules/tasks/task-history.service";
-import {
-  getProjectMemberWorkloads,
-  type TaskDetailDTO,
-} from "@/modules/tasks/task.repository";
+import type { TaskDetailDTO } from "@/modules/tasks/task.types";
+import { canActorReviewProjectTask } from "@/modules/tasks/task.access";
 import { getTaskDetailService, listProjectTaskOptionsService } from "@/modules/tasks/task.service";
 
 export const metadata: Metadata = {
@@ -71,6 +70,7 @@ export default async function TaskDetailPage({ params }: TaskDetailPageProps) {
     mentionableMembers,
     initialSubtasks,
     gamificationOverview,
+    isReviewerOrLeaderOrAdmin,
   ] = await Promise.all([
     !isArchived &&
     isLeaderOrAdmin &&
@@ -90,10 +90,11 @@ export default async function TaskDetailPage({ params }: TaskDetailPageProps) {
     !isArchived && hasPermission(actor, PERMISSIONS.PROJECT_READ)
       ? getProjectGamificationOverviewService(actor, task.projectId).catch(() => null)
       : Promise.resolve(null),
+    canActorReviewProjectTask(actor, task.projectId, task.project.leaderId),
   ]);
 
   const workloads =
-    members.length > 0 ? await getProjectMemberWorkloads(task.projectId) : new Map();
+    members.length > 0 ? await getProjectMemberWorkloadsService(actor, task.projectId) : new Map();
 
   const assignableMembers: TaskAssignableMemberOption[] = members
     .filter((member) => isAssignableProjectRole(member.projectRole))
@@ -156,6 +157,7 @@ export default async function TaskDetailPage({ params }: TaskDetailPageProps) {
         capabilities={{
           isAdmin: isWorkspaceAdmin(actor),
           isLeaderOrAdmin,
+          isReviewerOrLeaderOrAdmin,
           isAssignedMember,
           isInstructorOnly,
           canUpdateTask,

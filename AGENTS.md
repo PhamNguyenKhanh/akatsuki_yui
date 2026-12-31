@@ -2,7 +2,8 @@
 
 > **Project:** Akatsuki Yui — Team & Project Management System  
 > **Document Type:** AI Agent Instructions & Orchestration Rules  
-> **Version:** 1.0  
+> **Version:** 2.0  
+> **Last Updated:** 2026-12-31  
 > **Status:** Active  
 > **Architecture:** Modular Monolith  
 > **Primary Stack:** Next.js 16 App Router, TypeScript, PostgreSQL, Prisma ORM
@@ -17,14 +18,15 @@ Akatsuki Yui is an internal Team & Project Management System designed for a sing
 
 The system supports:
 - User registration and account approval.
-- Role-Based Access Control (RBAC).
-- Project and Project Member Management.
-- Task Management.
-- Formal Sprint Management.
-- Kanban Board.
-- Project Document Library.
-- Notification Center and Email Notifications.
-- Dashboard and Progress Reports.
+- Dynamic Role-Based Access Control (RBAC — 5 Roles, 32 Permissions).
+- Project, Project Template, and Project Member Management.
+- Task Management (multi-assignee, DAG dependencies, subtasks, realtime comments, review workflow, bulk import, Copy for AI, hide/unhide visibility).
+- Formal Sprint Management, Product Backlog, and Kanban Board.
+- Project Schedule (Availability Calendar), Project Meetings, Google Meet Links, and Meeting Minutes (`.docx` export).
+- Project Document Library (external curated links with pin/bookmarks).
+- Notification Center, Realtime Pusher Channels, and Nodemailer SMTP Email Delivery.
+- Dashboard, Pure SVG Progress Reports, Admin Weekly Report Generator (GitHub API + DB), Task Review Export, and Unified Activity History.
+- Gamification (Sprint Badges, Team Kudos, Personal Streak) and Admin Realtime Presence Tracking.
 
 The system is intended for:
 - Actual use within the project group.
@@ -79,18 +81,20 @@ The project baseline includes:
 |---|---|
 | Framework | Next.js 16 App Router |
 | Language | TypeScript |
-| UI | React |
+| UI | React 19 |
 | Styling | Tailwind CSS v4 |
-| Components | shadcn/ui |
+| Components | Radix UI / shadcn/ui pattern, Lucide Icons, Sonner |
 | Database | PostgreSQL 18 |
 | ORM | Prisma 6.19.3 |
-| Authentication | Auth.js v5 |
-| Session Strategy | JWT |
+| Authentication | Auth.js v5 (`next-auth`) + `bcryptjs` |
+| Session Strategy | JWT + `User.tokenVersion` revocation |
 | Validation | Zod |
 | Form Management | React Hook Form |
-| Testing | Vitest |
-| Email Provider | Resend |
-| Charts | Recharts |
+| Realtime | Pusher (`pusher` / `pusher-js`) |
+| Email Provider | Nodemailer (SMTP `password` / `oauth2`) |
+| Charts | Pure React SVG + Tailwind CSS |
+| Document Export | `docx` (Meeting Minutes `.docx`) |
+| Testing | Vitest (unit & integration), Playwright (E2E) |
 
 The installed versions in `package.json` and the existing repository are authoritative.
 
@@ -117,6 +121,8 @@ Do not introduce a new dependency when existing project utilities can solve the 
 ## 3.1. Documentation Priority
 
 Project documentation defines the expected system behavior.
+
+> **V2 Synchronization Note:** `markdown-v2/` contains the synchronized V2 technical specifications reflecting Sprints 1–10 and v1.1–v1.3 (5 Roles / 32 Permissions, 18 migrations, 19 modules). `markdown/` is retained as the original Sprint 1–7 baseline archive. Always check `markdown-v2/` first alongside the actual source code.
 
 Use this priority order:
 
@@ -733,42 +739,28 @@ Do not:
 
 If an adjacent issue blocks implementation, report it to the Orchestrator.
 
-## 13.3. Existing Sprint Baseline
+## 13.3. Existing Implementation Baseline (Verified as of 2026-12-31)
 
-According to the Sprint 1 Implementation Report, Sprint 1 has been completed with:
+The repository has completed **Sprints 1–10 and v1.1–v1.3** across **18 Prisma migrations** and **19 domain modules** (`src/modules/`):
 
-- Project Foundation.
-- PostgreSQL and Prisma foundation.
-- Auth.js v5 authentication.
-- JWT sessions.
-- Registration and account approval.
-- Server-side authorization.
-- Role and Permission foundation.
-- Last Admin Protection.
-- User Management.
-- Profile Management.
-- Email integration foundation.
-- Automated tests and production build verification.
+- **Sprint 1:** Project Foundation, PostgreSQL + Prisma, Auth.js v5 JWT sessions, registration & account approval, server-side DB-backed RBAC, Last Admin Protection, User & Profile Management.
+- **Sprint 2:** Dynamic Permission Management UI (`/admin/roles`), Project Lifecycle (`CREATED -> ACTIVE -> ARCHIVED`, single-active invariant), Project Templates (`/admin/templates`), Project Member Management & Leader handoff.
+- **Sprint 3:** Task Management, multi-assignee (`TaskAssignee`), non-cyclic DAG `TaskDependency`, mandatory-reason `TaskReview` workflow, `TaskHistory`.
+- **Sprint 4:** Formal Sprint Management (multi-active sprints), Product Backlog, Kanban Board, Sprint Completion rollover, Pure SVG Sprint Burndown.
+- **Sprint 5:** Document Library (curated Google Drive/Docs links + soft delete), In-app Notification Center, Email delivery monitoring & retry (`/admin/notifications/deliveries`), daily Cron deadline reminders.
+- **Sprint 6:** Operational Dashboard, Pure SVG Analytics Reports (`/reports`), Non-Additive Member Contribution, Sprint Commitment/Rollover Analytics, Unified Keyset-paginated Activity History (`/activity`).
+- **Sprint 7:** Security hardening (`User.tokenVersion` revocation, `project.template.manage`, PostgreSQL Sliding-Window `RateLimitEvent`, CSP nonce headers), Nodemailer SMTP migration with `SmtpQuotaAttempt` rolling-24h quota (`DEC-070`), isolated `TEST_DATABASE_URL`, Playwright E2E suite.
+- **Sprint 8–10:** Project Availability Schedule (`ProjectScheduleEntry`, `ProjectScheduleException`), Project Meetings & Google Meet Links (`ProjectMeetLink`, `ProjectMeeting`), Document Bookmarks/Pin (`Document.isPinned`), and `REVIEWER` role (5 Roles, 32 Permissions).
+- **v1.1–v1.3 & Operational Extensions:** Realtime Task Comments (`TaskComment` + Pusher), Task Subtasks (`TaskSubtask`), Meeting Minutes & `.docx` export (`ProjectMinutesConfig`, `MeetingMinutes`), Gamification (`UserBadge`, `TeamKudos`, Personal Streak), Admin Weekly Report Generator (`ProjectWeeklyReport` + GitHub API), Admin Task Review Export (`/admin/task-review-export`), Bulk Task Import (JSON/Markdown), Copy for AI prompt, Admin Hide/Unhide Tasks & Sprints (`isHidden`), and Realtime Presence Tracking (`/admin/presence`, `USER_ONLINE`).
 
-This report is a declared baseline, not proof of the current repository state.
+Verify the actual implementation before modifying or reusing any module.
 
-Verify the actual implementation before modifying or reusing it.
+## 13.4. Current Phase & Next Work
 
-## 13.4. Next Sprint
-
-The planned next phase is:
-
-**Sprint 2 — Authorization & Project Management**
-
-Expected scope:
-1. Permission Management UI.
-2. Project Management.
-3. Project Template.
-4. Project Member Management.
-
-Follow the current implementation roadmap and confirmed documentation.
-
-Do not start Sprint 2 implementation until its plan and task boundaries are established.
+Core MVP and v1.1–v1.3 feature modules are implemented locally. Active work focuses on:
+1. Stabilization, UI/UX refinements, and live production deployment verification on Vercel (`sin1`) + Neon PostgreSQL.
+2. Maintaining documentation parity in `markdown-v2/`, `README.md`, and `AGENTS.md` whenever schema, permissions, or APIs change.
+3. Implementing newly approved post-v1.3 enhancements strictly under scoped plans saved in `report/`.
 
 ---
 
@@ -859,3 +851,49 @@ CONSISTENT, TESTABLE AND MAINTAINABLE.
 ---
 
 **End of AGENTS.md**
+
+<!-- code-review-graph MCP tools -->
+## MCP Tools: code-review-graph
+
+**This project has a knowledge graph. Start with the code-review-graph
+MCP tools to narrow scope, then read the source.** The graph is cheaper than scanning files and
+gives you structural context (callers, dependents, test coverage) that file search cannot.
+
+### When to use graph tools FIRST
+
+- **Exploring code**: `semantic_search_nodes_tool(include_source=True, expand_neighbors=True)`
+- **Understanding impact**: `get_impact_radius_tool` instead of manually tracing imports
+- **Code review**: `detect_changes_tool` + `get_review_context_tool` instead of reading entire files
+- **Finding relationships**: `query_graph_tool` with callers_of/callees_of/imports_of/tests_for
+- **Architecture questions**: `get_architecture_overview_tool` + `list_communities_tool`
+
+### Verify in the source
+
+- Answer from `include_source=True, expand_neighbors=True`; read a file only if truncated.
+- Do not change code from graph output alone: for any non-trivial change,
+  read the implementation and the relevant tests before concluding.
+- Verify the exact source when touching behavior, database logic, migrations, retries, fallbacks,
+  recovery, or compatibility code.
+- When the graph and the source disagree, the source wins. The graph may be stale.
+- An empty graph result can mean "not indexed" or "not statically visible", not "does not exist".
+
+### Key Tools
+
+| Tool | Use when |
+| ------ | ---------- |
+| `detect_changes_tool` | Reviewing code changes — gives risk-scored analysis |
+| `get_review_context_tool` | Need source snippets for review — token-efficient |
+| `get_impact_radius_tool` | Understanding blast radius of a change |
+| `get_affected_flows_tool` | Finding which execution paths are impacted |
+| `query_graph_tool` | Tracing callers, callees, imports, tests, dependencies |
+| `semantic_search_nodes_tool` | Finding functions/classes by name or keyword |
+| `get_architecture_overview_tool` | Understanding high-level codebase structure |
+| `refactor_tool` | Planning renames, finding dead code |
+
+### Workflow
+
+1. The graph auto-updates on file changes (via hooks).
+2. Use `detect_changes_tool` for code review.
+3. Use `get_affected_flows_tool` to understand impact.
+4. Use `query_graph_tool` pattern="tests_for" to check coverage.
+<!-- /code-review-graph MCP tools -->

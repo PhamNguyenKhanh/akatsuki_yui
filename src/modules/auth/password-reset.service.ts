@@ -169,7 +169,9 @@ export async function resetPasswordWithTokenService(input: {
 }): Promise<void> {
   const parsed = resetPasswordSchema.safeParse(input);
   if (!parsed.success) {
-    throw badRequestError(parsed.error.issues[0]?.message ?? "Dữ liệu đặt lại mật khẩu không hợp lệ.");
+    throw badRequestError(
+      parsed.error.issues[0]?.message ?? "Dữ liệu đặt lại mật khẩu không hợp lệ."
+    );
   }
 
   const payload = verifyPasswordResetToken(parsed.data.token);

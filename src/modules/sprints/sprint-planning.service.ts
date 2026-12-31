@@ -5,7 +5,7 @@ import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 import { PERMISSIONS } from "@/modules/authorization/constants";
 import { assertPermission } from "@/modules/authorization/policy.service";
-import { assertProjectReadAccess, parseProjectId } from "@/modules/projects/project.access";
+import { assertProjectReadAccess, parseProjectId } from "@/modules/authorization/project-access";
 import {
   acquireSprintPlanningLock,
   assertProjectNotArchivedForSprintMutation,

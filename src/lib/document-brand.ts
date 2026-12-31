@@ -21,7 +21,8 @@ export interface DocumentBrandInfo {
 const BRAND_MAP: Record<DocumentBrandKey, Omit<DocumentBrandInfo, "key">> = {
   "google-drive": {
     label: "Google Drive",
-    badgeClassName: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+    badgeClassName:
+      "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
   },
   "google-docs": {
     label: "Google Docs",
@@ -29,7 +30,8 @@ const BRAND_MAP: Record<DocumentBrandKey, Omit<DocumentBrandInfo, "key">> = {
   },
   figma: {
     label: "Figma",
-    badgeClassName: "border-fuchsia-500/30 bg-fuchsia-500/10 text-fuchsia-700 dark:text-fuchsia-300",
+    badgeClassName:
+      "border-fuchsia-500/30 bg-fuchsia-500/10 text-fuchsia-700 dark:text-fuchsia-300",
   },
   github: {
     label: "GitHub",
@@ -49,7 +51,8 @@ const BRAND_MAP: Record<DocumentBrandKey, Omit<DocumentBrandInfo, "key">> = {
   },
   vercel: {
     label: "Vercel",
-    badgeClassName: "border-neutral-500/30 bg-neutral-500/10 text-neutral-800 dark:text-neutral-200",
+    badgeClassName:
+      "border-neutral-500/30 bg-neutral-500/10 text-neutral-800 dark:text-neutral-200",
   },
   miro: {
     label: "Miro",

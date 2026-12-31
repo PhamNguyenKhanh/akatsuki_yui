@@ -10,7 +10,7 @@ import { PERMISSIONS } from "@/modules/authorization/constants";
 import { hasPermission } from "@/modules/authorization/policy.service";
 import { requirePermissionOrRedirect } from "@/modules/authorization/require-auth";
 import { isWorkspaceAdmin } from "@/modules/projects/project.access";
-import type { ProjectDTO } from "@/modules/projects/project.repository";
+import type { ProjectDTO } from "@/modules/projects/project.types";
 import { getProjectDetailService } from "@/modules/projects/project.service";
 import { normalizePageSearchParams } from "@/modules/sprints/sprint-route-helpers";
 import { sprintListQuerySchema } from "@/modules/sprints/sprint.schema";

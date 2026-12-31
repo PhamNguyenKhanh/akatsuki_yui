@@ -3,7 +3,7 @@ import { TaskHistoryAction, TaskStatus } from "@prisma/client";
 import { acquireProjectShareLock, acquireTaskUpdateLock } from "@/lib/db-locks";
 import { conflictError, forbiddenError, notFoundError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
-import { isWorkspaceAdmin } from "@/modules/projects/project.access";
+import { isWorkspaceAdmin } from "@/modules/authorization/project-access";
 import { assertProjectNotArchivedForTaskMutation, parseTaskId } from "@/modules/tasks/task.access";
 import { formatTaskCode } from "@/modules/tasks/task.schema";
 import { taskHistoryRepository } from "@/modules/tasks/task-history.repository";
@@ -66,10 +66,7 @@ export async function hideTaskService(
     }
 
     if (!HIDEABLE_TASK_STATUSES.has(task.status)) {
-      throw conflictError(
-        "CONFLICT",
-        "Chỉ có thể ẩn Task đang ở trạng thái TODO hoặc DONE."
-      );
+      throw conflictError("CONFLICT", "Chỉ có thể ẩn Task đang ở trạng thái TODO hoặc DONE.");
     }
 
     if (task.status === TaskStatus.TODO) {

@@ -116,11 +116,7 @@ export function DailyStandupQuickCard({ standup }: DailyStandupQuickCardProps) {
               variant={standup.hasMyCheckIn ? "outline" : "default"}
               onClick={() => setFormOpen((prev) => !prev)}
             >
-              {formOpen
-                ? "Đóng form"
-                : standup.hasMyCheckIn
-                  ? "Sửa check-in"
-                  : "⚡ Check-in 30s"}
+              {formOpen ? "Đóng form" : standup.hasMyCheckIn ? "Sửa check-in" : "⚡ Check-in 30s"}
             </Button>
           )}
           <CopyZaloButton

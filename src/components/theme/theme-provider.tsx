@@ -190,7 +190,17 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       setDisabled,
       toggleDisabled,
     }),
-    [mode, resolvedMode, color, disabled, setMode, toggleMode, setColor, setDisabled, toggleDisabled]
+    [
+      mode,
+      resolvedMode,
+      color,
+      disabled,
+      setMode,
+      toggleMode,
+      setColor,
+      setDisabled,
+      toggleDisabled,
+    ]
   );
 
   return (

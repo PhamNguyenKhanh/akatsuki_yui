@@ -12,7 +12,7 @@ import { hasPermission } from "@/modules/authorization/policy.service";
 import { requirePermissionOrRedirect } from "@/modules/authorization/require-auth";
 import { isAssignableProjectRole } from "@/modules/project-members/member.schema";
 import { listProjectMembersService } from "@/modules/project-members/member.service";
-import type { ProjectDTO } from "@/modules/projects/project.repository";
+import type { ProjectDTO } from "@/modules/projects/project.types";
 import { getProjectDetailService } from "@/modules/projects/project.service";
 import { getKanbanBoardService, type KanbanBoardDTO } from "@/modules/sprints/kanban.service";
 import { normalizePageSearchParams } from "@/modules/sprints/sprint-route-helpers";

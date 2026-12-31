@@ -115,8 +115,7 @@ export function TaskCommentsPanel({
     const needle = mentionQuery.trim().toLowerCase();
     if (!needle) return others;
     return others.filter(
-      (m) =>
-        m.fullName.toLowerCase().includes(needle) || m.email.toLowerCase().includes(needle)
+      (m) => m.fullName.toLowerCase().includes(needle) || m.email.toLowerCase().includes(needle)
     );
   }, [mentionableMembers, currentUserId, mentionQuery]);
 
@@ -224,7 +223,9 @@ export function TaskCommentsPanel({
       return;
     }
 
-    setComments((prev) => (prev.some((c) => c.id === result.data.id) ? prev : [...prev, result.data]));
+    setComments((prev) =>
+      prev.some((c) => c.id === result.data.id) ? prev : [...prev, result.data]
+    );
     setContent("");
     setSelectedMentionIds([]);
     setMentionQuery(null);
@@ -330,7 +331,10 @@ export function TaskCommentsPanel({
         )}
 
         {!isArchived && (
-          <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3 border-t border-border pt-4">
+          <form
+            onSubmit={(e) => void handleSubmit(e)}
+            className="space-y-3 border-t border-border pt-4"
+          >
             <div className="relative space-y-2">
               {mentionQuery !== null && mentionCandidates.length > 0 && (
                 <div className="rounded-md border border-border bg-popover p-1 shadow-md">

@@ -82,10 +82,7 @@ interface QuotaCheckResult {
 
 function hasRealQuotaDatabase(): boolean {
   const candidate = prisma as { $transaction?: unknown; $queryRaw?: unknown };
-  return (
-    typeof candidate.$transaction === "function" &&
-    typeof candidate.$queryRaw === "function"
-  );
+  return typeof candidate.$transaction === "function" && typeof candidate.$queryRaw === "function";
 }
 
 export async function getSmtpQuotaStatus(now: Date = new Date()): Promise<SmtpQuotaSummaryDTO> {
@@ -331,7 +328,8 @@ export async function executeClaimedDelivery(
   const quota = await reserveSmtpQuotaSlot(lease.id, now);
 
   if (!quota.allowed) {
-    const quotaDelayMs = quota.reason === "SMTP_BURST_LIMIT_EXCEEDED" ? 2 * 60 * 1000 : 60 * 60 * 1000;
+    const quotaDelayMs =
+      quota.reason === "SMTP_BURST_LIMIT_EXCEEDED" ? 2 * 60 * 1000 : 60 * 60 * 1000;
     const deferUntil = new Date(now.getTime() + quotaDelayMs);
     const quotaMessage =
       quota.reason === "SMTP_DAILY_QUOTA_EXCEEDED"
@@ -550,9 +548,7 @@ const REALTIME_NOTIFICATION_TYPES = new Set<NotificationType>([
 export async function schedulePostCommitEmailDispatch(
   handles: CreatedNotificationDispatchHandle[]
 ): Promise<void> {
-  const realtimeHandles = handles.filter((handle) =>
-    REALTIME_NOTIFICATION_TYPES.has(handle.type)
-  );
+  const realtimeHandles = handles.filter((handle) => REALTIME_NOTIFICATION_TYPES.has(handle.type));
   if (realtimeHandles.length > 0) {
     await Promise.allSettled(
       realtimeHandles.map((handle) =>
@@ -724,16 +720,10 @@ export async function manualRetryNotificationDeliveryService(
   }
 
   if (existing.status === NotificationDeliveryStatus.PENDING) {
-    throw conflictError(
-      "DELIVERY_STILL_PENDING",
-      "Email này đang ở trạng thái chờ gửi (PENDING)."
-    );
+    throw conflictError("DELIVERY_STILL_PENDING", "Email này đang ở trạng thái chờ gửi (PENDING).");
   }
 
-  if (
-    existing.status === NotificationDeliveryStatus.UNKNOWN &&
-    !options?.confirmUnknownResend
-  ) {
+  if (existing.status === NotificationDeliveryStatus.UNKNOWN && !options?.confirmUnknownResend) {
     throw conflictError(
       "DELIVERY_REQUIRES_REVIEW",
       "Bản ghi gửi email đang ở trạng thái UNKNOWN (máy chủ SMTP ngắt kết nối ở pha DATA). Vui lòng xác nhận kiểm tra thủ công trước khi gửi lại để tránh trùng email."

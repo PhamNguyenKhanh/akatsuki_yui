@@ -1,189 +1,39 @@
 import "server-only";
-import {
-  ProjectStatus,
-  TaskPriority,
-  TaskStatus,
-  type Prisma,
-  type ReviewDecision,
-  type SprintStatus,
-  type UserStatus,
-} from "@prisma/client";
+import { ProjectStatus, TaskPriority, TaskStatus, type Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { sanitizeExternalHttpUrl } from "@/lib/safe-url";
 import { formatTaskCode, type ParsedTaskListQuery } from "@/modules/tasks/task.schema";
+import type {
+  MemberWorkloadDTO,
+  MyAssignedTaskDTO,
+  ProjectTaskOptionDTO,
+  ProjectTaskSummaryStatsDTO,
+  TaskAssigneeDTO,
+  TaskBlockerRefDTO,
+  TaskDependencyItemDTO,
+  TaskDependentItemDTO,
+  TaskDetailDTO,
+  TaskSubtaskStatsDTO,
+  TaskSummaryDTO,
+} from "@/modules/tasks/task.types";
 import { VISIBLE_TASK_WHERE } from "@/modules/tasks/visibility";
 
-export interface TaskSprintRefDTO {
-  id: string;
-  name: string;
-  status: SprintStatus;
-  isHidden?: boolean;
-}
-
-export interface TaskUserSummaryDTO {
-  id: string;
-  fullName: string;
-  email: string;
-  status: UserStatus;
-}
-
-export interface TaskAssigneeDTO {
-  id: string;
-  taskId: string;
-  userId: string;
-  assignedById: string;
-  assignedAt: Date;
-  user: TaskUserSummaryDTO;
-  assignedBy: {
-    id: string;
-    fullName: string;
-    email: string;
-  };
-}
-
-export interface TaskDependencyItemDTO {
-  id: string;
-  taskId: string;
-  dependsOnTaskId: string;
-  createdById: string;
-  createdAt: Date;
-  dependsOnTask: {
-    id: string;
-    code: string;
-    title: string;
-    status: TaskStatus;
-    priority: TaskPriority;
-    deadline: Date;
-  };
-}
-
-export interface TaskDependentItemDTO {
-  id: string;
-  taskId: string;
-  dependsOnTaskId: string;
-  task: {
-    id: string;
-    code: string;
-    title: string;
-    status: TaskStatus;
-    priority: TaskPriority;
-    deadline: Date;
-  };
-}
-
-export interface TaskReviewDTO {
-  id: string;
-  taskId: string;
-  submittedById: string | null;
-  reviewerId: string;
-  decision: ReviewDecision;
-  reason: string;
-  reviewedAt: Date;
-  submittedBy: {
-    id: string;
-    fullName: string;
-    email: string;
-  } | null;
-  reviewer: {
-    id: string;
-    fullName: string;
-    email: string;
-  };
-}
-
-export interface TaskBlockerRefDTO {
-  id: string;
-  code: string;
-  title: string;
-  status: TaskStatus;
-}
-
-export interface MemberWorkloadDTO {
-  activeTaskCount: number;
-  activeEstimateHours: number;
-}
-
-export interface TaskSubtaskStatsDTO {
-  total: number;
-  completed: number;
-}
-
-export interface TaskSummaryDTO {
-  id: string;
-  code: string;
-  projectId: string;
-  sprintId?: string | null;
-  sprint?: TaskSprintRefDTO | null;
-  createdById: string;
-  createdBy: {
-    id: string;
-    fullName: string;
-    email: string;
-  };
-  title: string;
-  description: string | null;
-  priority: TaskPriority;
-  status: TaskStatus;
-  startDate: Date | null;
-  deadline: Date;
-  estimateHours: number | null;
-  referenceLinks: string[];
-  progressNotes: string | null;
-  completedAt: Date | null;
-  isHidden?: boolean;
-  isOverdue: boolean;
-  assignees: TaskAssigneeDTO[];
-  dependencyCount: number;
-  blockedByCount: number;
-  blockedByTasks?: TaskBlockerRefDTO[];
-  dependentCount: number;
-  subtaskStats?: TaskSubtaskStatsDTO;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-export interface TaskDetailDTO extends TaskSummaryDTO {
-  project: {
-    id: string;
-    name: string;
-    status: ProjectStatus;
-    leaderId: string;
-  };
-  dependencies: TaskDependencyItemDTO[];
-  dependents: TaskDependentItemDTO[];
-  reviews: TaskReviewDTO[];
-}
-
-export interface ProjectTaskSummaryStatsDTO {
-  totalTasks: number;
-  todoCount: number;
-  inProgressCount: number;
-  reviewCount: number;
-  doneCount: number;
-  overdueCount: number;
-}
-
-export interface MyAssignedTaskDTO {
-  id: string;
-  code: string;
-  projectId: string;
-  projectName: string;
-  projectStatus: ProjectStatus;
-  title: string;
-  priority: TaskPriority;
-  status: TaskStatus;
-  deadline: Date;
-  isOverdue: boolean;
-}
-
-export interface ProjectTaskOptionDTO {
-  id: string;
-  code: string;
-  title: string;
-  status: TaskStatus;
-  priority: TaskPriority;
-  deadline: Date;
-}
+export type {
+  MemberWorkloadDTO,
+  MyAssignedTaskDTO,
+  ProjectTaskOptionDTO,
+  ProjectTaskSummaryStatsDTO,
+  TaskAssigneeDTO,
+  TaskBlockerRefDTO,
+  TaskDependencyItemDTO,
+  TaskDependentItemDTO,
+  TaskDetailDTO,
+  TaskReviewDTO,
+  TaskSprintRefDTO,
+  TaskSubtaskStatsDTO,
+  TaskSummaryDTO,
+  TaskUserSummaryDTO,
+} from "./task.types";
 
 export async function getProjectMemberWorkloads(
   projectId: string
@@ -233,7 +83,9 @@ export function computeIsTaskOverdue(
   deadline: Date,
   now: Date = new Date()
 ): boolean {
-  return status !== TaskStatus.DONE && deadline.getTime() + HCM_END_OF_DAY_OFFSET_MS < now.getTime();
+  return (
+    status !== TaskStatus.DONE && deadline.getTime() + HCM_END_OF_DAY_OFFSET_MS < now.getTime()
+  );
 }
 
 const taskAssigneeSelect = {
@@ -448,7 +300,9 @@ export function mapTaskSummary(row: RawTaskSummary, now: Date): TaskSummaryDTO {
     status: dep.dependsOnTask.status,
   }));
 
-  const rawSubtasks = Array.isArray((row as { subtasks?: Array<{ isCompleted: boolean }> }).subtasks)
+  const rawSubtasks = Array.isArray(
+    (row as { subtasks?: Array<{ isCompleted: boolean }> }).subtasks
+  )
     ? (row as { subtasks: Array<{ isCompleted: boolean }> }).subtasks
     : [];
   const subtaskStats: TaskSubtaskStatsDTO = {

@@ -16,9 +16,9 @@ import { requirePermissionOrRedirect } from "@/modules/authorization/require-aut
 import { isAssignableProjectRole } from "@/modules/project-members/member.schema";
 import { listProjectMembersService } from "@/modules/project-members/member.service";
 import { isWorkspaceAdmin } from "@/modules/projects/project.access";
-import type { ProjectDTO } from "@/modules/projects/project.repository";
+import type { ProjectDTO } from "@/modules/projects/project.types";
 import { getProjectDetailService } from "@/modules/projects/project.service";
-import type { SprintTargetOptionDTO } from "@/modules/sprints/sprint.repository";
+import type { SprintTargetOptionDTO } from "@/modules/sprints/sprint.types";
 import { listProjectSprintsService } from "@/modules/sprints/sprint.service";
 import { taskListQuerySchema } from "@/modules/tasks/task.schema";
 import { listProjectTasksService } from "@/modules/tasks/task.service";

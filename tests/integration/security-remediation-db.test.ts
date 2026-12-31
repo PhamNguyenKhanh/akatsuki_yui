@@ -10,15 +10,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AppError } from "@/lib/errors";
 import { hashPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
-import {
-  RATE_LIMIT_SCOPES,
-  consumeRateLimit,
-  extractClientIpFromHeaders,
-} from "@/lib/rate-limit";
-import {
-  authenticateCredentials,
-  revokeUserSessionOnLogout,
-} from "@/modules/auth/auth.service";
+import { RATE_LIMIT_SCOPES, consumeRateLimit, extractClientIpFromHeaders } from "@/lib/rate-limit";
+import { authenticateCredentials, revokeUserSessionOnLogout } from "@/modules/auth/auth.service";
 import { ROLES } from "@/modules/authorization/constants";
 import { loadTrustedAuthContext } from "@/modules/authorization/policy.service";
 import { addProjectMemberService } from "@/modules/project-members/member.service";
@@ -237,9 +230,9 @@ describe("Security Remediation PostgreSQL Integration & Concurrency Tests", () =
       .map((r) => r.reason as AppError);
     expect(errors).toHaveLength(7);
     expect(errors.filter((e) => e.statusCode === 400)).toHaveLength(5);
-    expect(errors.filter((e) => e.statusCode === 429 && e.code === "RATE_LIMIT_EXCEEDED")).toHaveLength(
-      2
-    );
+    expect(
+      errors.filter((e) => e.statusCode === 429 && e.code === "RATE_LIMIT_EXCEEDED")
+    ).toHaveLength(2);
 
     // Direct sliding window verification for custom limit stays bounded
     await expect(
@@ -415,7 +408,9 @@ describe("Security Remediation PostgreSQL Integration & Concurrency Tests", () =
     // Once task completes (DONE), promotion succeeds cleanly with 1 INSTRUCTOR membership and no duplicate rows
     await updateTaskStatusService(memberActor, task.id, TaskStatus.IN_PROGRESS);
     await submitTaskForReviewService(memberActor, task.id, {});
-    await approveTaskReviewService(leaderActor, task.id, { reason: "Finish before instructor shift" });
+    await approveTaskReviewService(leaderActor, task.id, {
+      reason: "Finish before instructor shift",
+    });
 
     const updatedProj = await updateProjectService(leaderActor, project.id, {
       instructorId: memberActor.userId,

@@ -21,9 +21,7 @@ interface NotificationsPageProps {
   searchParams?: Promise<RawSearchParams>;
 }
 
-export default async function NotificationsPage({
-  searchParams,
-}: NotificationsPageProps = {}) {
+export default async function NotificationsPage({ searchParams }: NotificationsPageProps = {}) {
   const actor = await requirePermissionOrRedirect(PERMISSIONS.NOTIFICATION_READ);
   const resolved = (await searchParams) ?? {};
 
@@ -44,8 +42,7 @@ export default async function NotificationsPage({
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">
           Trung tâm Thông báo (Notification Center)
         </h1>
-        <p className="text-sm text-muted-foreground">
-        </p>
+        <p className="text-sm text-muted-foreground"></p>
       </div>
 
       <NotificationCenterClient

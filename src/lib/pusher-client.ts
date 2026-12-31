@@ -5,7 +5,9 @@ import PusherClient from "pusher-js";
 let cachedClient: PusherClient | null | undefined;
 
 export function isPusherClientConfigured(): boolean {
-  const key = (process.env.NEXT_PUBLIC_PUSHER_KEY ?? process.env.NEXT_PUBLIC_PUSHER_APP_KEY)?.trim();
+  const key = (
+    process.env.NEXT_PUBLIC_PUSHER_KEY ?? process.env.NEXT_PUBLIC_PUSHER_APP_KEY
+  )?.trim();
   const cluster = (
     process.env.NEXT_PUBLIC_PUSHER_CLUSTER ?? process.env.NEXT_PUBLIC_PUSHER_APP_CLUSTER
   )?.trim();
@@ -21,7 +23,9 @@ export function getPusherClient(): PusherClient | null {
     return cachedClient;
   }
 
-  const key = (process.env.NEXT_PUBLIC_PUSHER_KEY ?? process.env.NEXT_PUBLIC_PUSHER_APP_KEY)?.trim();
+  const key = (
+    process.env.NEXT_PUBLIC_PUSHER_KEY ?? process.env.NEXT_PUBLIC_PUSHER_APP_KEY
+  )?.trim();
   const cluster = (
     process.env.NEXT_PUBLIC_PUSHER_CLUSTER ?? process.env.NEXT_PUBLIC_PUSHER_APP_CLUSTER
   )?.trim();

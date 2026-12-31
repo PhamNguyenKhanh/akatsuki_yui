@@ -201,38 +201,40 @@ export function AdminDeliveryHistoryClient({
 
   return (
     <div className="space-y-6">
-      {initialSummary.quota && (initialSummary.quota.isNearLimit || initialSummary.pendingCount > 0 || initialSummary.unknownReviewCount > 0) && (
-        <Alert
-          variant={
-            initialSummary.quota.isQuotaExceeded || initialSummary.unknownReviewCount > 0
-              ? "destructive"
-              : "warning"
-          }
-        >
-          <AlertDescription className="space-y-1 text-xs sm:text-sm">
-            <div className="font-medium">
-              Hạn mức gửi SMTP 24h: {initialSummary.quota.usedLast24h} /{" "}
-              {initialSummary.quota.dailyLimit} lượt (còn{" "}
-              {initialSummary.quota.remainingLast24h} lượt) · Hàng đợi PENDING:{" "}
-              {initialSummary.pendingCount} · Cần kiểm tra (UNKNOWN):{" "}
-              {initialSummary.unknownReviewCount}
-            </div>
-            {initialSummary.quota.isQuotaExceeded && (
-              <p>
-                Hệ thống đã chạm ngưỡng gửi SMTP 24h. Các email mới được giữ ở trạng thái
-                PENDING để Cron hằng ngày tiếp tục xử lý khi hạn mức mở lại.
-              </p>
-            )}
-            {initialSummary.unknownReviewCount > 0 && (
-              <p>
-                Có {initialSummary.unknownReviewCount} bản ghi UNKNOWN (kết nối ngắt ở pha
-                DATA). Hệ thống KHÔNG tự động gửi lại để tránh gửi trùng — vui lòng kiểm tra trước
-                khi xác nhận gửi lại thủ công.
-              </p>
-            )}
-          </AlertDescription>
-        </Alert>
-      )}
+      {initialSummary.quota &&
+        (initialSummary.quota.isNearLimit ||
+          initialSummary.pendingCount > 0 ||
+          initialSummary.unknownReviewCount > 0) && (
+          <Alert
+            variant={
+              initialSummary.quota.isQuotaExceeded || initialSummary.unknownReviewCount > 0
+                ? "destructive"
+                : "warning"
+            }
+          >
+            <AlertDescription className="space-y-1 text-xs sm:text-sm">
+              <div className="font-medium">
+                Hạn mức gửi SMTP 24h: {initialSummary.quota.usedLast24h} /{" "}
+                {initialSummary.quota.dailyLimit} lượt (còn {initialSummary.quota.remainingLast24h}{" "}
+                lượt) · Hàng đợi PENDING: {initialSummary.pendingCount} · Cần kiểm tra (UNKNOWN):{" "}
+                {initialSummary.unknownReviewCount}
+              </div>
+              {initialSummary.quota.isQuotaExceeded && (
+                <p>
+                  Hệ thống đã chạm ngưỡng gửi SMTP 24h. Các email mới được giữ ở trạng thái PENDING
+                  để Cron hằng ngày tiếp tục xử lý khi hạn mức mở lại.
+                </p>
+              )}
+              {initialSummary.unknownReviewCount > 0 && (
+                <p>
+                  Có {initialSummary.unknownReviewCount} bản ghi UNKNOWN (kết nối ngắt ở pha DATA).
+                  Hệ thống KHÔNG tự động gửi lại để tránh gửi trùng — vui lòng kiểm tra trước khi
+                  xác nhận gửi lại thủ công.
+                </p>
+              )}
+            </AlertDescription>
+          </Alert>
+        )}
 
       {/* Summary Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -482,9 +484,7 @@ export function AdminDeliveryHistoryClient({
                             <RefreshCw className="h-3.5 w-3.5" />
                             <span>{retryingId === item.id ? "Đang gửi..." : "Thử gửi lại"}</span>
                           </Button>
-                        ) : canRetry &&
-                          item.requiresReview &&
-                          item.retryCount < item.maxRetries ? (
+                        ) : canRetry && item.requiresReview && item.retryCount < item.maxRetries ? (
                           <Button
                             type="button"
                             size="sm"

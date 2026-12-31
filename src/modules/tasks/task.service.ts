@@ -11,7 +11,7 @@ import {
   assertProjectLeaderAccess,
   assertProjectReadAccess,
   parseProjectId,
-} from "@/modules/projects/project.access";
+} from "@/modules/authorization/project-access";
 import { validateEligibleTaskAssignees } from "@/modules/tasks/task-assignment.service";
 import { emitTaskEventAfterCommit } from "@/modules/tasks/task-events";
 import {

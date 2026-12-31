@@ -1,12 +1,6 @@
 import "server-only";
-import {
-  NotificationType,
-  ProjectMemberRole,
-  ProjectStatus,
-  TaskHistoryAction,
-  TaskStatus,
-  UserStatus,
-} from "@prisma/client";
+import { ProjectMemberRole, ProjectStatus, TaskHistoryAction, TaskStatus } from "@prisma/client";
+import { formatTaskCode } from "@/lib/domain-primitives";
 import { badRequestError, forbiddenError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { getUserNotificationsChannel, PUSHER_EVENTS } from "@/lib/pusher-channels";
@@ -14,10 +8,9 @@ import { triggerPusherEvent } from "@/lib/pusher-server";
 import { formatHcmDateVi, formatHcmYmd, isValidYmd } from "@/lib/timezone";
 import { PERMISSIONS, ROLES } from "@/modules/authorization/constants";
 import { assertPermission } from "@/modules/authorization/policy.service";
-import { assertProjectReadAccess, parseProjectId } from "@/modules/projects/project.access";
+import { assertProjectReadAccess, parseProjectId } from "@/modules/authorization/project-access";
+import { standupRepository } from "@/modules/standups/standup.repository";
 import { upsertDailyStandupSchema } from "@/modules/standups/standup.schema";
-import { formatTaskCode } from "@/modules/tasks/task-stale.service";
-import { VISIBLE_TASK_WHERE } from "@/modules/tasks/visibility";
 import type { AuthContext } from "@/types/auth";
 
 export interface DailyStandupEntryDTO {
@@ -96,57 +89,22 @@ export async function getStandupSuggestionsForUser(
   const since24h = new Date(now.getTime() - 24 * 60 * 60 * 1000);
 
   const [recentHistories, completedSubtasks, activeAssignedTasks] = await Promise.all([
-    prisma.taskHistory.findMany({
-      where: {
-        actorId: userId,
-        createdAt: { gte: since24h },
-        task: {
-          projectId,
-          ...VISIBLE_TASK_WHERE,
-        },
-      },
-      orderBy: { createdAt: "desc" },
+    standupRepository.findRecentTaskHistoriesForSuggestions({
+      userId,
+      projectId,
+      since: since24h,
       take: 30,
-      select: {
-        action: true,
-        task: {
-          select: { id: true, title: true, status: true },
-        },
-      },
     }),
-    prisma.taskSubtask.findMany({
-      where: {
-        completedById: userId,
-        isCompleted: true,
-        completedAt: { gte: since24h },
-        task: {
-          projectId,
-          ...VISIBLE_TASK_WHERE,
-        },
-      },
-      orderBy: { completedAt: "desc" },
+    standupRepository.findCompletedSubtasksForSuggestions({
+      userId,
+      projectId,
+      since: since24h,
       take: 15,
-      select: {
-        title: true,
-        task: { select: { id: true, title: true } },
-      },
     }),
-    prisma.task.findMany({
-      where: {
-        projectId,
-        ...VISIBLE_TASK_WHERE,
-        status: { in: [TaskStatus.IN_PROGRESS, TaskStatus.TODO] },
-        assignees: {
-          some: { userId, removedAt: null },
-        },
-      },
-      orderBy: [{ status: "desc" }, { deadline: "asc" }],
+    standupRepository.findActiveAssignedTasksForSuggestions({
+      userId,
+      projectId,
       take: 8,
-      select: {
-        id: true,
-        title: true,
-        status: true,
-      },
     }),
   ]);
 
@@ -208,38 +166,11 @@ export async function getProjectDailyStandupsService(
   const isReadOnly = project.status === ProjectStatus.ARCHIVED;
 
   const [standupRows, activeMembers] = await Promise.all([
-    prisma.dailyStandup.findMany({
-      where: {
-        projectId,
-        standupDate: toPgDateUtc(dateYmd),
-      },
-      orderBy: [{ hasBlocker: "desc" }, { updatedAt: "desc" }],
-      select: {
-        id: true,
-        userId: true,
-        standupDate: true,
-        yesterdaySummary: true,
-        todayPlan: true,
-        blockers: true,
-        hasBlocker: true,
-        createdAt: true,
-        updatedAt: true,
-        user: { select: { id: true, fullName: true } },
-      },
+    standupRepository.findDailyStandupsByProjectAndDate({
+      projectId,
+      standupDate: toPgDateUtc(dateYmd),
     }),
-    prisma.projectMember.findMany({
-      where: {
-        projectId,
-        leftAt: null,
-        user: { status: UserStatus.ACTIVE },
-      },
-      select: {
-        userId: true,
-        projectRole: true,
-        user: { select: { fullName: true } },
-      },
-      orderBy: { joinedAt: "asc" },
-    }),
+    standupRepository.findActiveProjectMembers(projectId),
   ]);
 
   const memberRoleMap = new Map<string, ProjectMemberRole>();
@@ -265,8 +196,7 @@ export async function getProjectDailyStandupsService(
   // Missing members exclude Instructor (observer) so execution team counts stay clean
   const missingMembers = activeMembers
     .filter(
-      (m) =>
-        m.projectRole !== ProjectMemberRole.INSTRUCTOR && !checkedInUserIds.has(m.userId)
+      (m) => m.projectRole !== ProjectMemberRole.INSTRUCTOR && !checkedInUserIds.has(m.userId)
     )
     .map((m) => ({
       userId: m.userId,
@@ -280,10 +210,9 @@ export async function getProjectDailyStandupsService(
     actorMemberRole === ProjectMemberRole.INSTRUCTOR && !actor.roles.includes(ROLES.ADMIN);
   const canSubmit = isToday && !isReadOnly && !isInstructorOnly;
 
-  const suggestions =
-    canSubmit
-      ? await getStandupSuggestionsForUser(actor.userId, projectId, now)
-      : null;
+  const suggestions = canSubmit
+    ? await getStandupSuggestionsForUser(actor.userId, projectId, now)
+    : null;
 
   return {
     project: {
@@ -345,9 +274,9 @@ export async function upsertDailyStandupService(
     throw forbiddenError("Không thể check-in trong Project đã lưu trữ (ARCHIVED).");
   }
 
-  const membership = await prisma.projectMember.findFirst({
-    where: { projectId, userId: actor.userId, leftAt: null },
-    select: { projectRole: true },
+  const membership = await standupRepository.findActiveMembership({
+    projectId,
+    userId: actor.userId,
   });
   if (
     membership?.projectRole === ProjectMemberRole.INSTRUCTOR &&
@@ -372,15 +301,10 @@ export async function upsertDailyStandupService(
   const normalizedBlockers = parsed.data.blockers?.trim() ? parsed.data.blockers.trim() : null;
   const hasBlocker = Boolean(normalizedBlockers);
 
-  const existing = await prisma.dailyStandup.findUnique({
-    where: {
-      projectId_userId_standupDate: {
-        projectId,
-        userId: actor.userId,
-        standupDate,
-      },
-    },
-    select: { id: true, blockers: true, hasBlocker: true },
+  const existing = await standupRepository.findStandupByUniqueKey({
+    projectId,
+    userId: actor.userId,
+    standupDate,
   });
 
   const shouldNotifyBlocker =
@@ -389,22 +313,8 @@ export async function upsertDailyStandupService(
   let recipientIds: string[] = [];
   if (shouldNotifyBlocker) {
     const [leaders, admins] = await Promise.all([
-      prisma.projectMember.findMany({
-        where: {
-          projectId,
-          projectRole: ProjectMemberRole.LEADER,
-          leftAt: null,
-          user: { status: UserStatus.ACTIVE },
-        },
-        select: { userId: true },
-      }),
-      prisma.user.findMany({
-        where: {
-          status: UserStatus.ACTIVE,
-          userRoles: { some: { role: { name: ROLES.ADMIN } } },
-        },
-        select: { id: true },
-      }),
+      standupRepository.findActiveProjectLeaderIds(projectId),
+      standupRepository.findActiveAdminIds(),
     ]);
 
     const idSet = new Set<string>();
@@ -421,15 +331,8 @@ export async function upsertDailyStandupService(
   const dateVi = formatHcmDateVi(todayYmd);
 
   const { saved, createdNotifications } = await prisma.$transaction(async (tx) => {
-    const savedRow = await tx.dailyStandup.upsert({
-      where: {
-        projectId_userId_standupDate: {
-          projectId,
-          userId: actor.userId,
-          standupDate,
-        },
-      },
-      create: {
+    const savedRow = await standupRepository.upsertDailyStandup(
+      {
         projectId,
         userId: actor.userId,
         standupDate,
@@ -438,23 +341,8 @@ export async function upsertDailyStandupService(
         blockers: normalizedBlockers,
         hasBlocker,
       },
-      update: {
-        yesterdaySummary: parsed.data.yesterdaySummary,
-        todayPlan: parsed.data.todayPlan,
-        blockers: normalizedBlockers,
-        hasBlocker,
-      },
-      select: {
-        id: true,
-        userId: true,
-        yesterdaySummary: true,
-        todayPlan: true,
-        blockers: true,
-        hasBlocker: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-    });
+      tx
+    );
 
     const notifications = [];
     if (shouldNotifyBlocker && recipientIds.length > 0 && normalizedBlockers) {
@@ -466,25 +354,17 @@ export async function upsertDailyStandupService(
       const message = `${actor.fullName} báo đang bị kẹt trong dự án ${project.name}: "${preview}"`;
 
       for (const recipientUserId of recipientIds) {
-        const created = await tx.notification.create({
-          data: {
+        const created = await standupRepository.createStandupBlockerNotification(
+          {
             userId: recipientUserId,
             actorId: actor.userId,
-            type: NotificationType.STANDUP_BLOCKER,
             title,
             message,
-            entityType: "DailyStandup",
             entityId: savedRow.id,
             targetUrl,
           },
-          select: {
-            id: true,
-            userId: true,
-            title: true,
-            message: true,
-            targetUrl: true,
-          },
-        });
+          tx
+        );
         notifications.push(created);
       }
     }

@@ -10,7 +10,7 @@ import { isWorkspaceAdmin } from "@/modules/projects/project.access";
 import { getSprintWrappedService } from "@/modules/gamification/gamification.service";
 import { getSprintProgressAndBurndownService } from "@/modules/sprints/sprint-analytics.service";
 import { listSprintBacklogCandidatesService } from "@/modules/sprints/sprint-planning.service";
-import type { SprintDetailDTO, SprintTargetOptionDTO } from "@/modules/sprints/sprint.repository";
+import type { SprintDetailDTO, SprintTargetOptionDTO } from "@/modules/sprints/sprint.types";
 import { normalizePageSearchParams } from "@/modules/sprints/sprint-route-helpers";
 import {
   getSprintDetailService,

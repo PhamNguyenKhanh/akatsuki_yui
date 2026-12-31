@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { uuidSchema } from "@/lib/validations/common";
 import { PERMISSIONS } from "@/modules/authorization/constants";
 import { assertPermission, hasPermission } from "@/modules/authorization/policy.service";
-import { assertProjectReadAccess, isWorkspaceAdmin } from "@/modules/projects/project.access";
+import { assertProjectReadAccess, isWorkspaceAdmin } from "@/modules/authorization/project-access";
 import type { AuthContext } from "@/types/auth";
 
 export type AccessibleScheduleProject = Awaited<ReturnType<typeof assertProjectReadAccess>>;

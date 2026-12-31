@@ -32,7 +32,7 @@ import {
   assertProjectLeaderAccess,
   assertProjectReadAccess,
   parseProjectId,
-} from "@/modules/projects/project.access";
+} from "@/modules/authorization/project-access";
 import type { AuthContext } from "@/types/auth";
 
 function parseTargetMemberUserId(userId: string): string {

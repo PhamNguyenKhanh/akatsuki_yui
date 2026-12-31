@@ -21,16 +21,13 @@ export default async function ProfilePage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">Hồ sơ cá nhân</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Xem thông tin tài khoản, cập nhật họ tên, chọn danh hiệu huy hiệu và thay đổi mật khẩu đăng
-          nhập.
+          Xem thông tin tài khoản, cập nhật họ tên, chọn danh hiệu huy hiệu và thay đổi mật khẩu
+          đăng nhập.
         </p>
       </div>
 
       <ProfileForms initialProfile={profile} />
-      <ProfileGamificationPanel
-        initialData={gamificationProfile}
-        userFullName={profile.fullName}
-      />
+      <ProfileGamificationPanel initialData={gamificationProfile} userFullName={profile.fullName} />
     </div>
   );
 }

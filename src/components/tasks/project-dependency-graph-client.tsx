@@ -22,9 +22,7 @@ interface ProjectDependencyGraphClientProps {
   initialData: ProjectDependencyGraphPageDTO;
 }
 
-export function ProjectDependencyGraphClient({
-  initialData,
-}: ProjectDependencyGraphClientProps) {
+export function ProjectDependencyGraphClient({ initialData }: ProjectDependencyGraphClientProps) {
   const router = useRouter();
   const currentValue = initialData.selectedSprintId ?? ALL_SPRINTS_VALUE;
 
@@ -78,10 +76,7 @@ export function ProjectDependencyGraphClient({
         </div>
       </div>
 
-      <DependencyGraphView
-        projectId={initialData.project.id}
-        graph={initialData.graph}
-      />
+      <DependencyGraphView projectId={initialData.project.id} graph={initialData.graph} />
     </div>
   );
 }

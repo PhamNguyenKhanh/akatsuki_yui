@@ -3,7 +3,16 @@
 import * as React from "react";
 import Link from "next/link";
 import { TaskStatus } from "@prisma/client";
-import { Calendar, CheckCircle2, Clock, GripVertical, Link2, Play, Send, XCircle } from "lucide-react";
+import {
+  Calendar,
+  CheckCircle2,
+  Clock,
+  GripVertical,
+  Link2,
+  Play,
+  Send,
+  XCircle,
+} from "lucide-react";
 import { TaskPriorityBadge } from "@/components/shared/status-badge";
 import { SubtaskProgressBadge } from "@/components/tasks/subtask-progress-badge";
 import { TaskNudgeButton } from "@/components/tasks/task-nudge-button";
@@ -129,31 +138,33 @@ export function KanbanTaskCard({
           </Badge>
         )}
 
-        {card.blockedByCount > 0 && card.status !== TaskStatus.DONE && (() => {
-          const blockers = card.blockedByTasks ?? [];
-          const label =
-            blockers.length === 1
-              ? `Đang chờ ${blockers[0]!.code}`
-              : blockers.length === 2
-                ? `Đang chờ ${blockers[0]!.code}, ${blockers[1]!.code}`
-                : blockers.length > 2
-                  ? `Đang chờ ${blockers[0]!.code} +${blockers.length - 1}`
-                  : `Đang chờ ${card.blockedByCount} Task`;
-          const tooltip =
-            blockers.length > 0
-              ? blockers.map((b) => `[${b.code}] ${b.title}`).join("\n")
-              : undefined;
-          return (
-            <Badge
-              variant="outline"
-              title={tooltip}
-              className="inline-flex items-center gap-1 border-amber-300 bg-amber-50 text-[11px] text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/55 dark:text-amber-300"
-            >
-              <Link2 className="h-3 w-3 shrink-0" />
-              <span>{label}</span>
-            </Badge>
-          );
-        })()}
+        {card.blockedByCount > 0 &&
+          card.status !== TaskStatus.DONE &&
+          (() => {
+            const blockers = card.blockedByTasks ?? [];
+            const label =
+              blockers.length === 1
+                ? `Đang chờ ${blockers[0]!.code}`
+                : blockers.length === 2
+                  ? `Đang chờ ${blockers[0]!.code}, ${blockers[1]!.code}`
+                  : blockers.length > 2
+                    ? `Đang chờ ${blockers[0]!.code} +${blockers.length - 1}`
+                    : `Đang chờ ${card.blockedByCount} Task`;
+            const tooltip =
+              blockers.length > 0
+                ? blockers.map((b) => `[${b.code}] ${b.title}`).join("\n")
+                : undefined;
+            return (
+              <Badge
+                variant="outline"
+                title={tooltip}
+                className="inline-flex items-center gap-1 border-amber-300 bg-amber-50 text-[11px] text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/55 dark:text-amber-300"
+              >
+                <Link2 className="h-3 w-3 shrink-0" />
+                <span>{label}</span>
+              </Badge>
+            );
+          })()}
       </div>
 
       <SubtaskProgressBadge stats={card.subtaskStats} showBar />

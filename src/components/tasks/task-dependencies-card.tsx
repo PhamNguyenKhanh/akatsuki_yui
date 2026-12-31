@@ -26,7 +26,7 @@ import type {
   ProjectTaskOptionDTO,
   TaskDependencyItemDTO,
   TaskDependentItemDTO,
-} from "@/modules/tasks/task.repository";
+} from "@/modules/tasks/task.types";
 
 interface TaskDependenciesCardProps {
   projectId: string;

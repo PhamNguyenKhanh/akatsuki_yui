@@ -4,7 +4,7 @@ import { badRequestError, notFoundError } from "@/lib/errors";
 import { formatPgDateYmd } from "@/lib/timezone";
 import { PERMISSIONS } from "@/modules/authorization/constants";
 import { assertPermission } from "@/modules/authorization/policy.service";
-import { assertProjectReadAccess, parseProjectId } from "@/modules/projects/project.access";
+import { assertProjectReadAccess, parseProjectId } from "@/modules/authorization/project-access";
 import {
   computeProjectTimelineProgress,
   type ProjectTimelineProgressDTO,

@@ -28,7 +28,7 @@ import { hasPermission } from "@/modules/authorization/policy.service";
 import { requirePermissionOrRedirect } from "@/modules/authorization/require-auth";
 import { listProjectMembersService } from "@/modules/project-members/member.service";
 import { isWorkspaceAdmin } from "@/modules/projects/project.access";
-import type { ProjectDTO } from "@/modules/projects/project.repository";
+import type { ProjectDTO } from "@/modules/projects/project.types";
 import {
   getProjectDetailService,
   listProjectUserCandidatesService,
@@ -89,12 +89,9 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
   const { listBacklogTasksService } = await import("@/modules/sprints/sprint-planning.service");
   const { ProjectSprintSummaryCard } =
     await import("@/components/sprints/project-sprint-summary-card");
-  const {
-    listPinnedProjectDocumentsService,
-    listProjectDocumentsService,
-  } = await import("@/modules/documents/document.service");
-  const { PinnedToolkitBar } =
-    await import("@/components/features/documents/pinned-toolkit-bar");
+  const { listPinnedProjectDocumentsService, listProjectDocumentsService } =
+    await import("@/modules/documents/document.service");
+  const { PinnedToolkitBar } = await import("@/components/features/documents/pinned-toolkit-bar");
   const { ProjectDocumentSummaryCard } =
     await import("@/components/features/documents/project-document-summary-card");
   const { getProjectGamificationOverviewService } =
@@ -137,9 +134,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
     canReadDocuments
       ? listProjectDocumentsService(actor, project.id, { pageSize: 3 })
       : Promise.resolve(null),
-    canReadDocuments
-      ? listPinnedProjectDocumentsService(actor, project.id)
-      : Promise.resolve([]),
+    canReadDocuments ? listPinnedProjectDocumentsService(actor, project.id) : Promise.resolve([]),
     getProjectGamificationOverviewService(actor, project.id).catch(() => null),
   ]);
 

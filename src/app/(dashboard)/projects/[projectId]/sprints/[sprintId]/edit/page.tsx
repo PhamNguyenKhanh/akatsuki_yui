@@ -10,7 +10,7 @@ import { isAppError } from "@/lib/errors";
 import { PERMISSIONS } from "@/modules/authorization/constants";
 import { requirePermissionOrRedirect } from "@/modules/authorization/require-auth";
 import { isWorkspaceAdmin } from "@/modules/projects/project.access";
-import type { SprintDetailDTO } from "@/modules/sprints/sprint.repository";
+import type { SprintDetailDTO } from "@/modules/sprints/sprint.types";
 import { getSprintDetailService } from "@/modules/sprints/sprint.service";
 
 export const metadata: Metadata = {
@@ -75,8 +75,8 @@ export default async function EditSprintPage({ params }: EditSprintPageProps) {
         <Alert variant="destructive">
           <AlertTitle>Project đang ở trạng thái ARCHIVED</AlertTitle>
           <AlertDescription>
-            Theo quy định, Sprint thuộc Project đã Archive chỉ được xem dữ liệu và không
-            thể chỉnh sửa.
+            Theo quy định, Sprint thuộc Project đã Archive chỉ được xem dữ liệu và không thể chỉnh
+            sửa.
           </AlertDescription>
         </Alert>
       ) : isClosedSprint ? (

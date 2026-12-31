@@ -28,10 +28,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { completeSprintAction } from "@/modules/sprints/sprint.actions";
-import type {
-  SprintCompletionPreviewDTO,
-  SprintSummaryDTO,
-} from "@/modules/sprints/sprint.repository";
+import type { SprintCompletionPreviewDTO, SprintSummaryDTO } from "@/modules/sprints/sprint.types";
 
 interface TaskDispositionChoice {
   action: "MOVE_TO_BACKLOG" | "MOVE_TO_SPRINT";

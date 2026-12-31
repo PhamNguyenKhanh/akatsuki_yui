@@ -322,8 +322,7 @@ export function buildDependencyGraph(
       fromTaskId: edge.fromTaskId,
       toTaskId: edge.toTaskId,
       isCritical: criticalEdgeKeySet.has(key),
-      isBlockingActive:
-        fromTask.status !== TaskStatus.DONE && toTask.status !== TaskStatus.DONE,
+      isBlockingActive: fromTask.status !== TaskStatus.DONE && toTask.status !== TaskStatus.DONE,
     };
   });
 

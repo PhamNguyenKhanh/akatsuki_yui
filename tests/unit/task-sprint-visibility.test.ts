@@ -50,7 +50,10 @@ vi.mock("@/modules/tasks/task-history.repository", () => ({
   taskHistoryRepository: taskHistoryRepoMock,
 }));
 
-import { hideSprintService, unhideSprintService } from "@/modules/sprints/sprint-visibility.service";
+import {
+  hideSprintService,
+  unhideSprintService,
+} from "@/modules/sprints/sprint-visibility.service";
 import { hideTaskService, unhideTaskService } from "@/modules/tasks/task-visibility.service";
 
 const PROJECT_ID = "11111111-1111-4111-8111-111111111111";

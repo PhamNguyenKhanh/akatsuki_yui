@@ -6,29 +6,9 @@ import {
   type PermissionCode,
   type RoleName,
 } from "@/modules/authorization/constants";
+import type { RoleWithPermissionsDTO } from "./role.types";
 
-export interface PermissionDTO {
-  id: string;
-  code: PermissionCode;
-  name: string;
-  description: string | null;
-}
-
-export interface RoleWithPermissionsDTO {
-  id: string;
-  name: RoleName;
-  description: string | null;
-  userCount: number;
-  permissions: PermissionDTO[];
-  permissionCodes: PermissionCode[];
-  createdAt: string;
-}
-
-export interface PermissionMatrixDTO {
-  roles: RoleWithPermissionsDTO[];
-  permissions: PermissionDTO[];
-  coreAdminPermissions: readonly PermissionCode[];
-}
+export type { PermissionDTO, PermissionMatrixDTO, RoleWithPermissionsDTO } from "./role.types";
 
 const ROLE_ORDER: Record<string, number> = {
   ADMIN: 0,

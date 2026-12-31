@@ -1,5 +1,6 @@
 import "server-only";
 import { TaskPriority, TaskStatus } from "@prisma/client";
+import { formatTaskCode } from "@/lib/domain-primitives";
 import { prisma } from "@/lib/prisma";
 import { VISIBLE_TASK_WHERE } from "@/modules/tasks/visibility";
 
@@ -27,9 +28,7 @@ export interface StaleTaskItemDTO {
   cooldownRemainingMinutes: number;
 }
 
-export function formatTaskCode(taskId: string): string {
-  return `#${taskId.slice(0, 8)}`;
-}
+export { formatTaskCode };
 
 export function computeLastActivityAt(input: {
   createdAt: Date;

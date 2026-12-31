@@ -7,10 +7,19 @@ import { PERMISSIONS } from "@/modules/authorization/constants";
 import { assertPermission } from "@/modules/authorization/policy.service";
 import { schedulePostCommitEmailDispatch } from "@/modules/notifications/notification-delivery.service";
 import { recordTaskEventNotifications } from "@/modules/notifications/notification-domain-events";
-import { assertActiveUsersExist } from "@/modules/projects/project.access";
+import {
+  assertActiveUsersExist,
+  assertProjectReadAccess,
+  parseProjectId,
+} from "@/modules/authorization/project-access";
 import { emitTaskEventAfterCommit } from "@/modules/tasks/task-events";
 import { taskHistoryRepository } from "@/modules/tasks/task-history.repository";
-import { taskRepository, type TaskAssigneeDTO } from "@/modules/tasks/task.repository";
+import {
+  getProjectMemberWorkloads,
+  taskRepository,
+  type MemberWorkloadDTO,
+  type TaskAssigneeDTO,
+} from "@/modules/tasks/task.repository";
 import {
   assertProjectNotArchivedForTaskMutation,
   assertTaskLeaderAccess,
@@ -71,6 +80,16 @@ export async function validateEligibleTaskAssignees(
       }))
     );
   }
+}
+
+export async function getProjectMemberWorkloadsService(
+  actor: AuthContext,
+  projectId: string
+): Promise<Map<string, MemberWorkloadDTO>> {
+  assertPermission(actor, PERMISSIONS.TASK_READ);
+  const validProjectId = parseProjectId(projectId);
+  await assertProjectReadAccess(actor, validProjectId);
+  return getProjectMemberWorkloads(validProjectId);
 }
 
 export async function listTaskAssigneesService(

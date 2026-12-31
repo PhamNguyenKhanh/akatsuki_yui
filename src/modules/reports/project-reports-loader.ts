@@ -7,7 +7,7 @@ import { sortAndSelectDashboardProject } from "@/modules/dashboard/dashboard.ser
 import {
   buildAccessibleProjectsWhere,
   isWorkspaceAdmin,
-} from "@/modules/projects/project.access";
+} from "@/modules/authorization/project-access";
 import {
   getProjectGamificationOverviewService,
   getSprintWrappedService,

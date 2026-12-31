@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { isPrismaUniqueViolation } from "@/lib/prisma-errors";
 import { uuidSchema } from "@/lib/validations/common";
 import { PERMISSIONS } from "@/modules/authorization/constants";
-import { assertPermission } from "@/modules/authorization/policy.service";
+import { assertAnyPermission, assertPermission } from "@/modules/authorization/policy.service";
 import {
   mapTemplateToDTO,
   projectTemplateRepository,
@@ -43,6 +43,17 @@ export async function listProjectTemplatesService(
   assertPermission(actor, PERMISSIONS.PROJECT_READ);
   const query = projectTemplateListQuerySchema.parse(rawQuery);
   return projectTemplateRepository.findManyPaginated(query);
+}
+
+export async function listActiveTemplateOptionsService(
+  actor: AuthContext
+): Promise<ProjectTemplateDTO[]> {
+  assertAnyPermission(actor, [
+    PERMISSIONS.PROJECT_CREATE,
+    PERMISSIONS.PROJECT_UPDATE,
+    PERMISSIONS.PROJECT_TEMPLATE_MANAGE,
+  ]);
+  return projectTemplateRepository.findActiveOptions();
 }
 
 export async function getProjectTemplateDetailService(

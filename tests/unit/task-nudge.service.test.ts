@@ -3,11 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PERMISSIONS, ROLES } from "@/modules/authorization/constants";
 import type { AuthContext } from "@/types/auth";
 
-const {
-  prismaMock,
-  triggerPusherEventMock,
-  assertProjectReadAccessMock,
-} = vi.hoisted(() => ({
+const { prismaMock, triggerPusherEventMock, assertProjectReadAccessMock } = vi.hoisted(() => ({
   prismaMock: {
     task: {
       findUnique: vi.fn(),
@@ -36,7 +32,7 @@ vi.mock("@/lib/pusher-server", () => ({
   triggerPusherEvent: triggerPusherEventMock,
 }));
 
-vi.mock("@/modules/projects/project.access", () => ({
+vi.mock("@/modules/authorization/project-access", () => ({
   assertProjectReadAccess: assertProjectReadAccessMock,
 }));
 
@@ -91,8 +87,8 @@ describe("nudgeTaskService", () => {
     vi.clearAllMocks();
     assertProjectReadAccessMock.mockResolvedValue({ id: PROJECT_ID });
     triggerPusherEventMock.mockResolvedValue(true);
-    prismaMock.$transaction.mockImplementation(async (callback: (tx: typeof prismaMock) => unknown) =>
-      callback(prismaMock)
+    prismaMock.$transaction.mockImplementation(
+      async (callback: (tx: typeof prismaMock) => unknown) => callback(prismaMock)
     );
   });
 
@@ -157,13 +153,15 @@ describe("nudgeTaskService", () => {
     ]);
     prismaMock.user.findMany.mockResolvedValue([{ id: ADMIN_ID }, { id: LEADER_ID }]);
     prismaMock.task.updateMany.mockResolvedValue({ count: 1 });
-    prismaMock.notification.create.mockImplementation(async ({ data }: { data: { userId: string } }) => ({
-      id: `notif-${data.userId}`,
-      userId: data.userId,
-      title: "👋 Nhắc duyệt Task",
-      message: "msg",
-      targetUrl: `/projects/${PROJECT_ID}/tasks/${TASK_ID}`,
-    }));
+    prismaMock.notification.create.mockImplementation(
+      async ({ data }: { data: { userId: string } }) => ({
+        id: `notif-${data.userId}`,
+        userId: data.userId,
+        title: "👋 Nhắc duyệt Task",
+        message: "msg",
+        targetUrl: `/projects/${PROJECT_ID}/tasks/${TASK_ID}`,
+      })
+    );
 
     const result = await nudgeTaskService(memberActor, TASK_ID, now);
 

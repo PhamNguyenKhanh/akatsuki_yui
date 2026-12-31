@@ -4,7 +4,10 @@ import { prisma } from "@/lib/prisma";
 import { VISIBLE_TASK_WHERE } from "@/modules/tasks/visibility";
 import { sanitizeExternalHttpUrl } from "@/lib/safe-url";
 import { formatPgDateYmd } from "@/lib/timezone";
-import { buildAccessibleProjectsWhere, isWorkspaceAdmin } from "@/modules/projects/project.access";
+import {
+  buildAccessibleProjectsWhere,
+  isWorkspaceAdmin,
+} from "@/modules/authorization/project-access";
 import { minutesToHhmm } from "@/modules/schedule/schedule.types";
 import type { AuthContext } from "@/types/auth";
 
@@ -60,10 +63,7 @@ export async function getMyDayFocusService(
         endAt: { gte: now },
         startAt: { lte: next24h },
         project: projectScopeWhere,
-        OR: [
-          { participants: { some: { userId: actor.userId } } },
-          { participants: { none: {} } },
-        ],
+        OR: [{ participants: { some: { userId: actor.userId } } }, { participants: { none: {} } }],
       },
       select: {
         id: true,

@@ -1,24 +1,10 @@
 import "server-only";
-import { Prisma, ProjectMemberRole, UserStatus } from "@prisma/client";
+import { Prisma, ProjectMemberRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { RoleName } from "@/modules/authorization/constants";
+import type { ProjectMemberDTO } from "./member.types";
 
-export interface ProjectMemberDTO {
-  id: string;
-  projectId: string;
-  userId: string;
-  projectRole: ProjectMemberRole;
-  joinedAt: string;
-  leftAt: string | null;
-  user: {
-    id: string;
-    fullName: string;
-    email: string;
-    equippedBadgeCode?: string | null;
-    status: UserStatus;
-    workspaceRoles: RoleName[];
-  };
-}
+export type { ProjectMemberDTO } from "./member.types";
 
 export const projectMemberSelect = {
   id: true,

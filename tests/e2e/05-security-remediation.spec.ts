@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { TaskStatus } from "@prisma/client";
 import { ROLES } from "@/modules/authorization/constants";
 import { createIsolatedE2EPrisma, ensureE2ESeedAndUser } from "./helpers/e2e-db";
-import { makeRunTag, uiLogin } from "./helpers/e2e-ui";
+import { makeRunTag, uiLogin, waitForStreamingComplete } from "./helpers/e2e-ui";
 
 test.describe("E2E 05 — Security Remediation Verification (SEC-01..SEC-10)", () => {
   const prisma = createIsolatedE2EPrisma();
@@ -61,7 +61,9 @@ test.describe("E2E 05 — Security Remediation Verification (SEC-01..SEC-10)", (
           where: { OR: [{ userId: { in: createdUserIds } }, { actorId: { in: createdUserIds } }] },
         });
         await prisma.auditLog.deleteMany({
-          where: { OR: [{ actorId: { in: createdUserIds } }, { entityId: { in: createdUserIds } }] },
+          where: {
+            OR: [{ actorId: { in: createdUserIds } }, { entityId: { in: createdUserIds } }],
+          },
         });
         await prisma.activityLog.deleteMany({
           where: { OR: [{ userId: { in: createdUserIds } }, { entityId: { in: createdUserIds } }] },
@@ -179,6 +181,7 @@ test.describe("E2E 05 — Security Remediation Verification (SEC-01..SEC-10)", (
 
     // 4. SEC-08: DONE task UI hides editing controls and shows read-only notice; direct API mutates reject 409 TASK_ALREADY_COMPLETED
     await page.goto(`/projects/${createdProj.id}/tasks/${task.id}`);
+    await waitForStreamingComplete(page);
     await expect(page.getByText(/DONE.*Chỉ xem/i)).toBeVisible();
     await expect(page.getByRole("link", { name: "Chỉnh sửa" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Lưu tiến độ" })).toHaveCount(0);

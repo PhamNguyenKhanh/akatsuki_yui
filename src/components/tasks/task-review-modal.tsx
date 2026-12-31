@@ -131,15 +131,14 @@ export function TaskReviewModal({
 
     if (mode === "approve" && gamificationEnabled) {
       celebrate("task_approved");
-    } else {
-      toast.success(
-        mode === "submit"
-          ? `Đã gửi ${taskCode} sang trạng thái REVIEW.`
-          : mode === "approve"
-            ? `Đã duyệt hoàn thành ${taskCode}.`
-            : `Đã trả ${taskCode} về trạng thái IN_PROGRESS.`
-      );
     }
+    toast.success(
+      mode === "submit"
+        ? `Đã gửi ${taskCode} sang trạng thái REVIEW.`
+        : mode === "approve"
+          ? `Đã duyệt hoàn thành ${taskCode}.`
+          : `Đã trả ${taskCode} về trạng thái IN_PROGRESS.`
+    );
     handleOpenChange(false);
     router.refresh();
   }

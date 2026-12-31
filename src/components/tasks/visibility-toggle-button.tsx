@@ -128,9 +128,7 @@ export function SprintVisibilityButton({
 
   async function handleConfirm() {
     setIsPending(true);
-    const result = isHidden
-      ? await unhideSprintAction(sprintId)
-      : await hideSprintAction(sprintId);
+    const result = isHidden ? await unhideSprintAction(sprintId) : await hideSprintAction(sprintId);
     setIsPending(false);
 
     if (!result.ok) {

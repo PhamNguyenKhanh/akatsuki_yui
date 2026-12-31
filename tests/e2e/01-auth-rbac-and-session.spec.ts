@@ -6,7 +6,7 @@ import {
   createIsolatedE2EPrisma,
   ensureE2ESeedAndUser,
 } from "./helpers/e2e-db";
-import { makeRunTag, uiLogin } from "./helpers/e2e-ui";
+import { makeRunTag, uiLogin, waitForStreamingComplete } from "./helpers/e2e-ui";
 
 test.describe("Workflow A & B — Auth, Pending Approval, Session Revocation & Live RBAC", () => {
   const runTag = makeRunTag("e2e-wf-ab");
@@ -94,6 +94,7 @@ test.describe("Workflow A & B — Auth, Pending Approval, Session Revocation & L
       where: { email: pendingEmail.toLowerCase() },
     });
     await adminPage.goto(`/admin/users/${approvedUser.id}`);
+    await waitForStreamingComplete(adminPage);
     await adminPage.getByRole("button", { name: "Phê duyệt" }).click();
     await adminPage.getByRole("button", { name: "Xác nhận" }).click();
     await expect(adminPage.getByText("Hoạt động").first()).toBeVisible();
@@ -102,6 +103,7 @@ test.describe("Workflow A & B — Auth, Pending Approval, Session Revocation & L
       where: { email: rejectedEmail.toLowerCase() },
     });
     await adminPage.goto(`/admin/users/${rejectedUser.id}`);
+    await waitForStreamingComplete(adminPage);
     await adminPage.getByRole("button", { name: "Từ chối" }).click();
     await adminPage.getByRole("button", { name: "Xác nhận" }).click();
     await expect(adminPage.getByText("Đã từ chối").first()).toBeVisible();
@@ -125,6 +127,7 @@ test.describe("Workflow A & B — Auth, Pending Approval, Session Revocation & L
 
     // Session 1 changes password on /profile -> bumps tokenVersion -> revokes Session 2
     await userPage1.goto("/profile");
+    await waitForStreamingComplete(userPage1);
     await userPage1.locator("#currentPassword").fill(password);
     await userPage1.locator("#newPassword").fill(newPassword);
     await userPage1.locator("#confirmNewPassword").fill(newPassword);
@@ -137,6 +140,7 @@ test.describe("Workflow A & B — Auth, Pending Approval, Session Revocation & L
 
     // 4. Admin suspends user -> Session 1 invalidated immediately, then reactivated session cannot reuse old cookie
     await adminPage.goto(`/admin/users/${approvedUser.id}`);
+    await waitForStreamingComplete(adminPage);
     await adminPage.getByRole("button", { name: "Tạm khóa" }).click();
     await adminPage.getByRole("button", { name: "Xác nhận" }).click();
     await expect(adminPage.getByText("Tạm khóa").first()).toBeVisible();
@@ -165,6 +169,7 @@ test.describe("Workflow A & B — Auth, Pending Approval, Session Revocation & L
 
     // 1. Admin checks /admin/roles core lock & live toggle on MEMBER
     await adminPage.goto("/admin/roles");
+    await waitForStreamingComplete(adminPage);
     await expect(adminPage.getByText("Ma trận Phân quyền (Permission Matrix)")).toBeVisible();
 
     const searchInput = adminPage.getByLabel("Tìm kiếm permission");

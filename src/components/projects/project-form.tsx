@@ -20,9 +20,9 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { addDaysToYmd, formatHcmYmd } from "@/lib/timezone";
 import { useProjectCandidateSearch } from "@/lib/use-project-candidate-search";
-import type { ProjectTemplateDTO } from "@/modules/project-templates/template.repository";
+import type { ProjectTemplateDTO } from "@/modules/project-templates/template.types";
 import { createProjectAction, updateProjectAction } from "@/modules/projects/project.actions";
-import type { ProjectCandidateUserDTO, ProjectDTO } from "@/modules/projects/project.repository";
+import type { ProjectCandidateUserDTO, ProjectDTO } from "@/modules/projects/project.types";
 
 const NONE_VALUE = "__NONE__";
 
@@ -351,7 +351,7 @@ export function ProjectForm({
                   </Select>
                 ) : (
                   <div className="flex h-9 items-center rounded-md border border-input bg-slate-50 px-3 text-sm text-slate-700">
-                    {currentUserName ?? currentLeaderUser?.fullName
+                    {(currentUserName ?? currentLeaderUser?.fullName)
                       ? `${currentUserName ?? currentLeaderUser?.fullName} ()`
                       : "Bạn sẽ tự động trở thành Project Leader"}
                   </div>

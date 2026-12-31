@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/select";
 import { formatHcmDateTimeVi } from "@/lib/timezone";
 import { ACTIVITY_ENTITY_TYPES } from "@/modules/activity/activity.schema";
-import type { ActivityEntryDTO } from "@/modules/activity/activity.repository";
+import type { ActivityEntryDTO } from "@/modules/activity/activity.types";
 import type {
   ActivityFeedPageDTO,
   ActivityFilterOptionsDTO,
@@ -209,8 +209,7 @@ export function ActivityLogClient({
             <Activity className="h-6 w-6 text-primary" />
             Lịch sử Hoạt động
           </h1>
-          <p className="text-sm text-muted-foreground">
-          </p>
+          <p className="text-sm text-muted-foreground"></p>
         </div>
 
         <Button
@@ -348,7 +347,9 @@ export function ActivityLogClient({
             </div>
 
             <div className="md:col-span-2">
-              <label className="mb-1 block text-xs font-medium text-slate-700">Đối tượng (Entity)</label>
+              <label className="mb-1 block text-xs font-medium text-slate-700">
+                Đối tượng (Entity)
+              </label>
               <Select value={entityTypeFilter} onValueChange={setEntityTypeFilter}>
                 <SelectTrigger aria-label="Lọc theo loại đối tượng">
                   <SelectValue placeholder="Tất cả đối tượng" />
@@ -409,8 +410,7 @@ export function ActivityLogClient({
           <CardTitle className="text-base">
             Nhật ký dòng thời gian ({items.length} mục đã tải)
           </CardTitle>
-          <CardDescription>
-          </CardDescription>
+          <CardDescription></CardDescription>
         </CardHeader>
         <CardContent>
           {items.length === 0 ? (

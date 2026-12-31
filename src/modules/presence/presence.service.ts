@@ -1,5 +1,5 @@
 import "server-only";
-import { NotificationType, TaskHistoryAction, UserStatus } from "@prisma/client";
+import { TaskHistoryAction } from "@prisma/client";
 import { z } from "zod";
 import { badRequestError, forbiddenError, notFoundError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
@@ -10,7 +10,8 @@ import { sanitizeInternalTargetPath } from "@/lib/safe-url";
 import { formatHcmDateTimeVi } from "@/lib/timezone";
 import { uuidSchema } from "@/lib/validations/common";
 import { ROLES } from "@/modules/authorization/constants";
-import { isWorkspaceAdmin } from "@/modules/projects/project.access";
+import { isWorkspaceAdmin } from "@/modules/authorization/project-access";
+import { presenceRepository } from "@/modules/presence/presence.repository";
 import type { AuthContext } from "@/types/auth";
 
 export const PRESENCE_COOLDOWN_MS = 10 * 60 * 1000;
@@ -130,13 +131,10 @@ export async function pingUserPresenceService(
 
   // Admins update their own lastSeenAt silently without sending presence notifications.
   if (isWorkspaceAdmin(actor)) {
-    await prisma.user.update({
-      where: { id: actor.userId },
-      data: {
-        lastSeenAt: now,
-        lastActivePath: safePath,
-      },
-      select: { id: true },
+    await presenceRepository.updateUserLastSeen({
+      userId: actor.userId,
+      lastSeenAt: now,
+      lastActivePath: safePath,
     });
 
     return {
@@ -154,27 +152,25 @@ export async function pingUserPresenceService(
 
   const txResult = await prisma.$transaction(async (tx) => {
     // Atomic cooldown claim prevents duplicate notifications across multiple simultaneous tabs.
-    const claimed = await tx.user.updateMany({
-      where: {
-        id: actor.userId,
-        OR: [{ lastOnlineNotifiedAt: null }, { lastOnlineNotifiedAt: { lte: cutoff } }],
+    const claimed = await presenceRepository.claimOnlineNotificationCooldown(
+      {
+        userId: actor.userId,
+        cutoff,
+        now,
+        safePath,
       },
-      data: {
-        lastSeenAt: now,
-        lastActivePath: safePath,
-        lastOnlineNotifiedAt: now,
-      },
-    });
+      tx
+    );
 
     if (claimed.count === 0) {
-      const existingUser = await tx.user.update({
-        where: { id: actor.userId },
-        data: {
+      const existingUser = await presenceRepository.updateUserLastSeenAndGetNotifiedAt(
+        {
+          userId: actor.userId,
           lastSeenAt: now,
           lastActivePath: safePath,
         },
-        select: { lastOnlineNotifiedAt: true },
-      });
+        tx
+      );
 
       return {
         notified: false,
@@ -186,79 +182,62 @@ export async function pingUserPresenceService(
     }
 
     // 1. Enforce rolling cap of 5 USER_ONLINE records per user in ActivityLog
-    const overflowActivityLogs = await tx.activityLog.findMany({
-      where: {
+    const overflowActivityLogs = await presenceRepository.findOverflowPresenceActivityLogIds(
+      {
         userId: actor.userId,
         action: PRESENCE_ACTIVITY_ACTION,
+        skip: MAX_PRESENCE_RECORDS_PER_USER - 1,
       },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      skip: MAX_PRESENCE_RECORDS_PER_USER - 1,
-      select: { id: true },
-    });
+      tx
+    );
 
     if (overflowActivityLogs.length > 0) {
-      await tx.activityLog.deleteMany({
-        where: { id: { in: overflowActivityLogs.map((row) => row.id) } },
-      });
+      await presenceRepository.deleteActivityLogsByIds(
+        overflowActivityLogs.map((row) => row.id),
+        tx
+      );
     }
 
-    await tx.activityLog.create({
-      data: {
+    await presenceRepository.createPresenceActivityLog(
+      {
         userId: actor.userId,
         action: PRESENCE_ACTIVITY_ACTION,
-        entityType: "User",
-        entityId: actor.userId,
         description: `Truy cập trang ${safePath}`,
       },
-    });
+      tx
+    );
 
     // 2. Notify every active ADMIN, enforcing rolling cap of 5 USER_ONLINE notifications per actor per admin
-    const adminUsers = await tx.user.findMany({
-      where: {
-        status: UserStatus.ACTIVE,
-        id: { not: actor.userId },
-        userRoles: {
-          some: {
-            role: { name: ROLES.ADMIN },
-          },
-        },
-      },
-      select: { id: true },
-    });
+    const adminUsers = await presenceRepository.findActiveAdminRecipientIds(actor.userId, tx);
 
     const notifiedAdminIds: string[] = [];
     for (const admin of adminUsers) {
-      const overflowNotifications = await tx.notification.findMany({
-        where: {
-          userId: admin.id,
+      const overflowNotifications = await presenceRepository.findOverflowPresenceNotificationIds(
+        {
+          adminId: admin.id,
           actorId: actor.userId,
-          type: NotificationType.USER_ONLINE,
+          skip: MAX_PRESENCE_RECORDS_PER_USER - 1,
         },
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        skip: MAX_PRESENCE_RECORDS_PER_USER - 1,
-        select: { id: true },
-      });
+        tx
+      );
 
       if (overflowNotifications.length > 0) {
-        await tx.notification.deleteMany({
-          where: { id: { in: overflowNotifications.map((row) => row.id) } },
-        });
+        await presenceRepository.deleteNotificationsByIds(
+          overflowNotifications.map((row) => row.id),
+          tx
+        );
       }
 
-      await tx.notification.create({
-        data: {
+      await presenceRepository.createPresenceNotification(
+        {
           userId: admin.id,
           actorId: actor.userId,
-          type: NotificationType.USER_ONLINE,
-          entityType: "User",
-          entityId: actor.userId,
           title: notifTitle,
           message: notifMessage,
           targetUrl,
-          isRead: false,
         },
-        select: { id: true },
-      });
+        tx
+      );
 
       notifiedAdminIds.push(admin.id);
     }
@@ -314,33 +293,11 @@ export async function listAdminPresenceNotificationsService(
   const safeLimit = Math.min(Math.max(1, Math.floor(limit)), 100);
 
   const [rows, unreadCount] = await Promise.all([
-    prisma.notification.findMany({
-      where: {
-        userId: actor.userId,
-        type: NotificationType.USER_ONLINE,
-      },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    presenceRepository.findAdminPresenceNotifications({
+      userId: actor.userId,
       take: safeLimit,
-      select: {
-        id: true,
-        actorId: true,
-        title: true,
-        message: true,
-        isRead: true,
-        targetUrl: true,
-        createdAt: true,
-        actor: {
-          select: { fullName: true },
-        },
-      },
     }),
-    prisma.notification.count({
-      where: {
-        userId: actor.userId,
-        type: NotificationType.USER_ONLINE,
-        isRead: false,
-      },
-    }),
+    presenceRepository.countUnreadAdminPresenceNotifications(actor.userId),
   ]);
 
   return {
@@ -368,29 +325,17 @@ export async function markAdminPresenceNotificationReadService(
     throw badRequestError("ID thông báo không hợp lệ.");
   }
 
-  const updated = await prisma.notification.updateMany({
-    where: {
-      id: parsedId.data,
-      userId: actor.userId,
-      type: NotificationType.USER_ONLINE,
-    },
-    data: {
-      isRead: true,
-      readAt: new Date(),
-    },
+  const updated = await presenceRepository.markPresenceNotificationRead({
+    notificationId: parsedId.data,
+    userId: actor.userId,
+    readAt: new Date(),
   });
 
   if (updated.count === 0) {
     throw notFoundError("Không tìm thấy thông báo trực tuyến.");
   }
 
-  const unreadCount = await prisma.notification.count({
-    where: {
-      userId: actor.userId,
-      type: NotificationType.USER_ONLINE,
-      isRead: false,
-    },
-  });
+  const unreadCount = await presenceRepository.countUnreadAdminPresenceNotifications(actor.userId);
 
   return { unreadCount };
 }
@@ -400,16 +345,9 @@ export async function markAllAdminPresenceNotificationsReadService(
 ): Promise<{ updatedCount: number }> {
   assertAdmin(actor);
 
-  const result = await prisma.notification.updateMany({
-    where: {
-      userId: actor.userId,
-      type: NotificationType.USER_ONLINE,
-      isRead: false,
-    },
-    data: {
-      isRead: true,
-      readAt: new Date(),
-    },
+  const result = await presenceRepository.markAllPresenceNotificationsRead({
+    userId: actor.userId,
+    readAt: new Date(),
   });
 
   return { updatedCount: result.count };
@@ -421,23 +359,7 @@ export async function getAdminPresenceOverviewService(
 ): Promise<AdminPresenceOverviewDTO> {
   assertAdmin(actor);
 
-  const userRows = await prisma.user.findMany({
-    where: { status: UserStatus.ACTIVE },
-    orderBy: [{ lastSeenAt: { sort: "desc", nulls: "last" } }, { fullName: "asc" }],
-    select: {
-      id: true,
-      fullName: true,
-      email: true,
-      lastSeenAt: true,
-      lastActivePath: true,
-      lastOnlineNotifiedAt: true,
-      userRoles: {
-        select: {
-          role: { select: { name: true } },
-        },
-      },
-    },
-  });
+  const userRows = await presenceRepository.findActiveUsersForPresenceOverview();
 
   const members: AdminPresenceMemberDTO[] = userRows.map((row) => ({
     id: row.id,
@@ -468,73 +390,23 @@ export async function getAdminPresenceOverviewService(
 
   const targetUserId = selectedMember.id;
   const [onlineLogs, taskHistories, comments, otherActivityLogs] = await Promise.all([
-    prisma.activityLog.findMany({
-      where: {
-        userId: targetUserId,
-        action: PRESENCE_ACTIVITY_ACTION,
-      },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    presenceRepository.findRecentOnlineLogs({
+      userId: targetUserId,
+      action: PRESENCE_ACTIVITY_ACTION,
       take: MAX_PRESENCE_RECORDS_PER_USER,
-      select: {
-        id: true,
-        description: true,
-        createdAt: true,
-      },
     }),
-    prisma.taskHistory.findMany({
-      where: { actorId: targetUserId },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    presenceRepository.findRecentTaskHistories({
+      userId: targetUserId,
       take: 15,
-      select: {
-        id: true,
-        action: true,
-        reason: true,
-        createdAt: true,
-        task: {
-          select: {
-            id: true,
-            title: true,
-            projectId: true,
-            project: { select: { name: true } },
-          },
-        },
-      },
     }),
-    prisma.taskComment.findMany({
-      where: { authorId: targetUserId },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    presenceRepository.findRecentTaskComments({
+      userId: targetUserId,
       take: 10,
-      select: {
-        id: true,
-        content: true,
-        createdAt: true,
-        task: {
-          select: {
-            id: true,
-            title: true,
-            projectId: true,
-            project: { select: { name: true } },
-          },
-        },
-      },
     }),
-    prisma.activityLog.findMany({
-      where: {
-        userId: targetUserId,
-        action: { not: PRESENCE_ACTIVITY_ACTION },
-      },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    presenceRepository.findRecentOtherActivityLogs({
+      userId: targetUserId,
+      excludeAction: PRESENCE_ACTIVITY_ACTION,
       take: 15,
-      select: {
-        id: true,
-        action: true,
-        entityType: true,
-        entityId: true,
-        projectId: true,
-        description: true,
-        createdAt: true,
-        project: { select: { name: true } },
-      },
     }),
   ]);
 

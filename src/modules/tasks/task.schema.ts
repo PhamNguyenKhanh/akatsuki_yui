@@ -25,9 +25,7 @@ export const MEMBER_ALLOWED_TASK_UPDATE_FIELDS = new Set<string>([
   "expectedUpdatedAt",
 ]);
 
-export function formatTaskCode(taskId: string): string {
-  return `#${taskId.slice(0, 8)}`;
-}
+export { formatTaskCode } from "@/lib/domain-primitives";
 
 const nullableTextSchema = (maxLength: number, fieldLabel: string) =>
   z

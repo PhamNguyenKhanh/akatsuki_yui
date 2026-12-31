@@ -495,6 +495,10 @@ export function AppShell({
               onToggleProjectsMenu={() => setProjectsMenuOpen((prev) => !prev)}
               onNavigate={() => setMobileMenuOpen(false)}
             />
+            <div className="flex items-center justify-between gap-2 border-t border-border px-3 py-3 xl:hidden">
+              <GamificationToggle />
+              <ThemeSwitcher compact align="left" />
+            </div>
             <div className="border-t border-border p-4 text-xs text-muted-foreground">
               Akatsuki Yui · MVP v1.0
             </div>
@@ -530,14 +534,18 @@ export function AppShell({
                   onToggleProjectsMenu={() => setProjectsMenuOpen((prev) => !prev)}
                   onNavigate={() => setMobileMenuOpen(false)}
                 />
+                <div className="flex items-center justify-between gap-2 border-t border-border px-3 py-3 xl:hidden">
+                  <GamificationToggle />
+                  <ThemeSwitcher compact align="left" />
+                </div>
               </aside>
             </div>
           )}
 
           {/* Main Column */}
           <div className="flex min-w-0 flex-1 flex-col">
-            <header className="flex h-16 items-center justify-between border-b border-border bg-card px-4 sm:px-6">
-              <div className="flex items-center gap-3">
+            <header className="flex h-16 min-w-0 items-center justify-between gap-1.5 border-b border-border bg-card px-3 sm:gap-2.5 sm:px-5">
+              <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
                 <Button
                   variant="ghost"
                   size="icon"
@@ -547,15 +555,17 @@ export function AppShell({
                 >
                   <Menu className="h-5 w-5" />
                 </Button>
-                <span className="text-sm font-medium text-muted-foreground">
+                <span className="hidden truncate text-sm font-medium text-muted-foreground sm:inline">
                   Internal Workspace
                 </span>
               </div>
 
-              <div className="flex items-center gap-2 sm:gap-3">
+              <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2.5">
                 <GlobalCommandPalette />
-                <GamificationToggle />
-                <ThemeSwitcher />
+                <div className="hidden items-center gap-2 xl:flex">
+                  <GamificationToggle />
+                  <ThemeSwitcher />
+                </div>
                 {isAdmin && (
                   <AdminPresenceBell
                     userId={user.userId}
@@ -565,12 +575,12 @@ export function AppShell({
                 {user.permissions.includes(PERMISSIONS.NOTIFICATION_READ) && (
                   <NotificationBell userId={user.userId} initialUnreadCount={initialUnreadCount} />
                 )}
-                <div className="hidden items-center gap-2 sm:flex">
+                <div className="hidden items-center gap-2 xl:flex">
                   <Link
                     href="/profile"
-                    className="inline-flex items-center gap-1 text-right text-sm font-medium text-foreground hover:underline"
+                    className="inline-flex min-w-0 items-center gap-1 text-right text-sm font-medium text-foreground hover:underline"
                   >
-                    <span>{user.fullName}</span>
+                    <span className="max-w-[160px] truncate">{user.fullName}</span>
                     <UserBadgeTitle badgeCode={user.equippedBadgeCode} />
                   </Link>
                   {user.roles.map((role) => (
@@ -580,7 +590,7 @@ export function AppShell({
                 <form action={logoutAction}>
                   <Button type="submit" variant="outline" size="sm">
                     <LogOut className="h-4 w-4" />
-                    <span className="hidden sm:inline">Đăng xuất</span>
+                    <span className="hidden md:inline">Đăng xuất</span>
                   </Button>
                 </form>
               </div>

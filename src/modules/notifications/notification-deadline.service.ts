@@ -1,7 +1,7 @@
 import "server-only";
 import { NotificationType, ProjectStatus, TaskStatus, UserStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { VISIBLE_TASK_WHERE } from "@/modules/tasks/visibility";
+import { VISIBLE_TASK_WHERE } from "@/lib/domain-primitives";
 import { BUSINESS_TIMEZONE, formatDateKeyInHoChiMinh, formatHcmDateTimeVi } from "@/lib/timezone";
 import { createNotificationsInTransaction } from "@/modules/notifications/notification.service";
 import type {

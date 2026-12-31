@@ -8,7 +8,7 @@ import {
   assertProjectLeaderAccess,
   assertProjectReadAccess,
   isWorkspaceAdmin,
-} from "@/modules/projects/project.access";
+} from "@/modules/authorization/project-access";
 import type { AuthContext } from "@/types/auth";
 
 export function parseSprintInput<T>(

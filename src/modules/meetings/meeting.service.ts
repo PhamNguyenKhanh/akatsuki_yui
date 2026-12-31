@@ -6,7 +6,7 @@ import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 import { formatHcmDateVi, formatHcmYmd, getHcmIsoWeekStartYmd } from "@/lib/timezone";
 import { listProjectMembersService } from "@/modules/project-members/member.service";
-import { parseProjectId } from "@/modules/projects/project.access";
+import { parseProjectId } from "@/modules/authorization/project-access";
 import {
   assertMeetingManageAccess,
   assertMeetingReadAccess,

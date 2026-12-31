@@ -30,9 +30,7 @@ const { eventStore, prismaMock } = vi.hoisted(() => {
         (ev) => ev.keyHash === keyHash && ev.createdAt.getTime() > windowStart.getTime()
       );
       const oldest =
-        active.length > 0
-          ? new Date(Math.min(...active.map((a) => a.createdAt.getTime())))
-          : null;
+        active.length > 0 ? new Date(Math.min(...active.map((a) => a.createdAt.getTime()))) : null;
       return [{ cnt: active.length, oldest }];
     }),
   };

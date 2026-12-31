@@ -4,12 +4,12 @@ import { AppError, conflictError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 import { PERMISSIONS } from "@/modules/authorization/constants";
-import { assertPermission } from "@/modules/authorization/policy.service";
+import { assertAnyPermission, assertPermission } from "@/modules/authorization/policy.service";
 import {
   assertProjectLeaderAccess,
   assertProjectReadAccess,
   parseProjectId,
-} from "@/modules/projects/project.access";
+} from "@/modules/authorization/project-access";
 import {
   acquireSprintPlanningLock,
   assertProjectActiveForSprintActivation,
@@ -57,6 +57,20 @@ export async function listProjectSprintsService(
     ...query,
     includeHidden: canActorIncludeHidden(actor, query.includeHidden),
   });
+}
+
+export async function listProjectSprintFilterOptionsService(
+  actor: AuthContext,
+  projectId: string,
+  options?: { includeHidden?: boolean }
+): Promise<Array<{ id: string; name: string; status: SprintStatus }>> {
+  assertAnyPermission(actor, [PERMISSIONS.SPRINT_READ, PERMISSIONS.DOCUMENT_READ]);
+  const validProjectId = parseProjectId(projectId);
+  await assertProjectReadAccess(actor, validProjectId);
+  return sprintRepository.findFilterOptionsByProject(
+    validProjectId,
+    canActorIncludeHidden(actor, options?.includeHidden ?? false)
+  );
 }
 
 export async function getSprintDetailService(

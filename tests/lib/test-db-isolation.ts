@@ -50,7 +50,10 @@ export function parseDatabaseIdentity(rawUrl: string): ParsedDatabaseIdentity | 
   }
 }
 
-export function areSameDatabaseTargets(urlA: string | undefined, urlB: string | undefined): boolean {
+export function areSameDatabaseTargets(
+  urlA: string | undefined,
+  urlB: string | undefined
+): boolean {
   if (!urlA?.trim() || !urlB?.trim()) {
     return false;
   }

@@ -26,14 +26,11 @@ import {
 } from "@/components/ui/dialog";
 import { addDaysToYmd } from "@/lib/timezone";
 import { cn } from "@/lib/utils";
-import type {
-  FreeSlotDTO,
-  FreeSlotDurationMinutes,
-} from "@/modules/schedule/free-slot-finder";
+import type { FreeSlotDTO, FreeSlotDurationMinutes } from "@/modules/schedule/free-slot-finder";
 import {
   getFreeSlotsBundleAction,
   type FreeSlotsBundleDTO,
-} from "@/modules/schedule/schedule.actions";
+} from "@/modules/meetings/meeting.actions";
 
 function formatShortDdMm(ymd: string): string {
   const [, month, day] = ymd.split("-");
@@ -156,8 +153,8 @@ export function FreeSlotFinderDialog({
               <span>Tìm &quot;Giờ Hoàng Đạo&quot; họp nhóm</span>
             </DialogTitle>
             <DialogDescription>
-              Quét lịch bận và các cuộc họp đã lên lịch trong khung 07:00 – 23:00 để gợi ý khung
-              giờ cả nhóm dễ tụ họp nhất.
+              Quét lịch bận và các cuộc họp đã lên lịch trong khung 07:00 – 23:00 để gợi ý khung giờ
+              cả nhóm dễ tụ họp nhất.
             </DialogDescription>
           </DialogHeader>
 
@@ -225,8 +222,8 @@ export function FreeSlotFinderDialog({
             </div>
           ) : bundle && bundle.slots.length === 0 ? (
             <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-              Không tìm thấy khung giờ khả dụng nào trong tuần này (tất cả khung giờ đều đã qua
-              hoặc kín lịch). Hãy thử chuyển sang tuần sau hoặc rút ngắn thời lượng họp.
+              Không tìm thấy khung giờ khả dụng nào trong tuần này (tất cả khung giờ đều đã qua hoặc
+              kín lịch). Hãy thử chuyển sang tuần sau hoặc rút ngắn thời lượng họp.
             </div>
           ) : (
             <div className="space-y-2">
@@ -270,8 +267,7 @@ export function FreeSlotFinderDialog({
                           variant={slot.isAllFree ? "default" : "secondary"}
                           className={cn(
                             "text-[11px]",
-                            slot.isAllFree &&
-                              "bg-emerald-600 text-white hover:bg-emerald-600"
+                            slot.isAllFree && "bg-emerald-600 text-white hover:bg-emerald-600"
                           )}
                         >
                           <Users className="mr-1 h-3 w-3" />
@@ -280,9 +276,7 @@ export function FreeSlotFinderDialog({
                             : `${slot.freeCount}/${slot.totalMembers} người rảnh`}
                         </Badge>
                         {busyText && (
-                          <span className="truncate text-muted-foreground">
-                            Vướng: {busyText}
-                          </span>
+                          <span className="truncate text-muted-foreground">Vướng: {busyText}</span>
                         )}
                       </div>
                     </div>

@@ -115,7 +115,11 @@ export function findCommonFreeSlots(input: FindCommonFreeSlotsInput): FreeSlotDT
       const busyReasonByUser = new Map<string, "SCHEDULE" | "MEETING">();
 
       for (const occ of dayOccurrences) {
-        if (occ.startMinute < endMinute && occ.endMinute > startMinute && memberById.has(occ.userId)) {
+        if (
+          occ.startMinute < endMinute &&
+          occ.endMinute > startMinute &&
+          memberById.has(occ.userId)
+        ) {
           busyReasonByUser.set(occ.userId, "SCHEDULE");
         }
       }
@@ -195,9 +199,7 @@ export function findCommonFreeSlots(input: FindCommonFreeSlotsInput): FreeSlotDT
 
     const overlapsSelectedOnDay = selected.some(
       (s) =>
-        s.date === slot.date &&
-        s.startMinute < slot.endMinute &&
-        s.endMinute > slot.startMinute
+        s.date === slot.date && s.startMinute < slot.endMinute && s.endMinute > slot.startMinute
     );
     if (overlapsSelectedOnDay) continue;
 
