@@ -2,6 +2,7 @@ import "server-only";
 import {
   NotificationChannel,
   NotificationDeliveryStatus,
+  NotificationType,
   Prisma,
   UserStatus,
 } from "@prisma/client";
@@ -129,6 +130,7 @@ export async function markAllNotificationsReadService(
   const result = await prisma.notification.updateMany({
     where: {
       userId: actor.userId,
+      type: { not: NotificationType.USER_ONLINE },
       isRead: false,
     },
     data: {

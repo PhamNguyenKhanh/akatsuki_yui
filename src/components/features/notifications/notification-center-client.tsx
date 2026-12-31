@@ -33,6 +33,7 @@ export const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
   TASK_COMMENT_MENTION: "Nhắc tên trong Task",
   TASK_DEADLINE_REMINDER: "Nhắc hạn Deadline",
   KUDOS_RECEIVED: "Nhận được Kudos",
+  USER_ONLINE: "Thành viên trực tuyến",
   SYSTEM: "Hệ thống",
 };
 
@@ -169,8 +170,7 @@ export function NotificationCenterClient({
               </Badge>
             )}
           </CardTitle>
-          <CardDescription>
-          </CardDescription>
+          <CardDescription></CardDescription>
         </div>
 
         {unreadCount > 0 && (

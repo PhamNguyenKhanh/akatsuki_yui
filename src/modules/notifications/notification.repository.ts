@@ -1,5 +1,10 @@
 import "server-only";
-import { NotificationChannel, NotificationDeliveryStatus, type Prisma } from "@prisma/client";
+import {
+  NotificationChannel,
+  NotificationDeliveryStatus,
+  NotificationType,
+  type Prisma,
+} from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { sanitizeInternalTargetPath } from "@/lib/safe-url";
 import type {
@@ -197,6 +202,7 @@ export const notificationRepository = {
     return tx.notification.count({
       where: {
         userId,
+        type: { not: NotificationType.USER_ONLINE },
         isRead: false,
       },
     });
@@ -214,7 +220,7 @@ export const notificationRepository = {
         : query.status === "read"
           ? { isRead: true }
           : {}),
-      ...(query.type ? { type: query.type } : {}),
+      type: query.type ? query.type : { not: NotificationType.USER_ONLINE },
       ...(query.projectId ? { projectId: query.projectId } : {}),
     };
 
@@ -229,7 +235,13 @@ export const notificationRepository = {
         take: query.pageSize,
       }),
       tx.notification.count({ where }),
-      tx.notification.count({ where: { userId, isRead: false } }),
+      tx.notification.count({
+        where: {
+          userId,
+          type: { not: NotificationType.USER_ONLINE },
+          isRead: false,
+        },
+      }),
     ]);
 
     return {

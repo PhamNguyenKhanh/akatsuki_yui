@@ -21,6 +21,7 @@ import {
   LogOut,
   MailCheck,
   Menu,
+  Radio,
   Shield,
   UserCog,
   Users,
@@ -32,6 +33,8 @@ import { GamificationProvider } from "@/components/gamification/gamification-pro
 import { GamificationToggle } from "@/components/gamification/gamification-toggle";
 import { UserBadgeTitle } from "@/components/gamification/user-badge-title";
 import { GlobalCommandPalette } from "@/components/layout/global-command-palette";
+import { AdminPresenceBell } from "@/components/presence/admin-presence-bell";
+import { WorkspacePresenceProvider } from "@/components/presence/workspace-presence-provider";
 import { RoleBadge } from "@/components/shared/status-badge";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { Button } from "@/components/ui/button";
@@ -125,6 +128,12 @@ const NAV_ITEMS: NavItem[] = [
     label: "Export Task Review",
     href: "/admin/task-review-export",
     icon: FileDown,
+    requiredRole: ROLES.ADMIN,
+  },
+  {
+    label: "Trực tuyến & Hoạt động",
+    href: "/admin/presence",
+    icon: Radio,
     requiredRole: ROLES.ADMIN,
   },
   {
@@ -382,11 +391,13 @@ function SidebarNav({
 export function AppShell({
   user,
   initialUnreadCount = 0,
+  initialPresenceUnreadCount = 0,
   activeProject = null,
   children,
 }: {
   user: AuthContext;
   initialUnreadCount?: number;
+  initialPresenceUnreadCount?: number;
   activeProject?: SidebarActiveProject | null;
   children?: React.ReactNode;
 }) {
@@ -436,53 +447,21 @@ export function AppShell({
     !user.roles.includes(ROLES.LEADER) &&
     !user.roles.includes(ROLES.MEMBER);
 
-  return (
-    <GamificationProvider defaultEnabled={!isInstructorOnly}>
-      <div className="flex min-h-screen bg-background">
-      {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-card lg:flex">
-        <div className="flex h-16 items-center border-b border-border px-5">
-          <Link href="/dashboard" className="text-lg font-bold tracking-tight text-foreground">
-            Akatsuki Yui
-          </Link>
-        </div>
-        <SidebarNav
-          idPrefix="desktop"
-          pathname={pathname}
-          visibleNavItems={visibleNavItems}
-          activeProject={activeProject}
-          activeProjectSubItems={activeProjectSubItems}
-          projectsMenuOpen={projectsMenuOpen}
-          onToggleProjectsMenu={() => setProjectsMenuOpen((prev) => !prev)}
-          onNavigate={() => setMobileMenuOpen(false)}
-        />
-        <div className="border-t border-border p-4 text-xs text-muted-foreground">
-          Akatsuki Yui · MVP v1.0
-        </div>
-      </aside>
+  const isAdmin = user.roles.includes(ROLES.ADMIN);
 
-      {/* Mobile Sidebar Overlay */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div
-            className="fixed inset-0 bg-slate-950/50"
-            onClick={() => setMobileMenuOpen(false)}
-            aria-hidden="true"
-          />
-          <aside className="relative z-10 flex w-64 flex-col bg-card shadow-lg">
-            <div className="flex h-16 items-center justify-between border-b border-border px-5">
-              <span className="text-lg font-bold text-foreground">Akatsuki Yui</span>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setMobileMenuOpen(false)}
-                aria-label="Đóng menu"
-              >
-                <X className="h-5 w-5" />
-              </Button>
+  return (
+    <WorkspacePresenceProvider userId={user.userId} isAdmin={isAdmin}>
+      <GamificationProvider defaultEnabled={!isInstructorOnly}>
+        <div className="flex min-h-screen bg-background">
+          {/* Desktop Sidebar */}
+          <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-card lg:flex">
+            <div className="flex h-16 items-center border-b border-border px-5">
+              <Link href="/dashboard" className="text-lg font-bold tracking-tight text-foreground">
+                Akatsuki Yui
+              </Link>
             </div>
             <SidebarNav
-              idPrefix="mobile"
+              idPrefix="desktop"
               pathname={pathname}
               visibleNavItems={visibleNavItems}
               activeProject={activeProject}
@@ -491,59 +470,103 @@ export function AppShell({
               onToggleProjectsMenu={() => setProjectsMenuOpen((prev) => !prev)}
               onNavigate={() => setMobileMenuOpen(false)}
             />
-          </aside>
-        </div>
-      )}
-
-      {/* Main Column */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 items-center justify-between border-b border-border bg-card px-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="lg:hidden"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-label="Mở menu điều hướng"
-            >
-              <Menu className="h-5 w-5" />
-            </Button>
-            <span className="text-sm font-medium text-muted-foreground">Internal Workspace</span>
-          </div>
-
-          <div className="flex items-center gap-2 sm:gap-3">
-            <GlobalCommandPalette />
-            <GamificationToggle />
-            <ThemeSwitcher />
-            {user.permissions.includes(PERMISSIONS.NOTIFICATION_READ) && (
-              <NotificationBell userId={user.userId} initialUnreadCount={initialUnreadCount} />
-            )}
-            <div className="hidden items-center gap-2 sm:flex">
-              <Link
-                href="/profile"
-                className="inline-flex items-center gap-1 text-right text-sm font-medium text-foreground hover:underline"
-              >
-                <span>{user.fullName}</span>
-                <UserBadgeTitle badgeCode={user.equippedBadgeCode} />
-              </Link>
-              {user.roles.map((role) => (
-                <RoleBadge key={role} role={role} />
-              ))}
+            <div className="border-t border-border p-4 text-xs text-muted-foreground">
+              Akatsuki Yui · MVP v1.0
             </div>
-            <form action={logoutAction}>
-              <Button type="submit" variant="outline" size="sm">
-                <LogOut className="h-4 w-4" />
-                <span className="hidden sm:inline">Đăng xuất</span>
-              </Button>
-            </form>
-          </div>
-        </header>
+          </aside>
 
-        <main className="mx-auto min-w-0 w-full max-w-7xl flex-1 overflow-x-clip p-4 sm:p-6">
-          {children}
-        </main>
-      </div>
-    </div>
-    </GamificationProvider>
+          {/* Mobile Sidebar Overlay */}
+          {mobileMenuOpen && (
+            <div className="fixed inset-0 z-50 flex lg:hidden">
+              <div
+                className="fixed inset-0 bg-slate-950/50"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-hidden="true"
+              />
+              <aside className="relative z-10 flex w-64 flex-col bg-card shadow-lg">
+                <div className="flex h-16 items-center justify-between border-b border-border px-5">
+                  <span className="text-lg font-bold text-foreground">Akatsuki Yui</span>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setMobileMenuOpen(false)}
+                    aria-label="Đóng menu"
+                  >
+                    <X className="h-5 w-5" />
+                  </Button>
+                </div>
+                <SidebarNav
+                  idPrefix="mobile"
+                  pathname={pathname}
+                  visibleNavItems={visibleNavItems}
+                  activeProject={activeProject}
+                  activeProjectSubItems={activeProjectSubItems}
+                  projectsMenuOpen={projectsMenuOpen}
+                  onToggleProjectsMenu={() => setProjectsMenuOpen((prev) => !prev)}
+                  onNavigate={() => setMobileMenuOpen(false)}
+                />
+              </aside>
+            </div>
+          )}
+
+          {/* Main Column */}
+          <div className="flex min-w-0 flex-1 flex-col">
+            <header className="flex h-16 items-center justify-between border-b border-border bg-card px-4 sm:px-6">
+              <div className="flex items-center gap-3">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="lg:hidden"
+                  onClick={() => setMobileMenuOpen(true)}
+                  aria-label="Mở menu điều hướng"
+                >
+                  <Menu className="h-5 w-5" />
+                </Button>
+                <span className="text-sm font-medium text-muted-foreground">
+                  Internal Workspace
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 sm:gap-3">
+                <GlobalCommandPalette />
+                <GamificationToggle />
+                <ThemeSwitcher />
+                {isAdmin && (
+                  <AdminPresenceBell
+                    userId={user.userId}
+                    initialUnreadCount={initialPresenceUnreadCount}
+                  />
+                )}
+                {user.permissions.includes(PERMISSIONS.NOTIFICATION_READ) && (
+                  <NotificationBell userId={user.userId} initialUnreadCount={initialUnreadCount} />
+                )}
+                <div className="hidden items-center gap-2 sm:flex">
+                  <Link
+                    href="/profile"
+                    className="inline-flex items-center gap-1 text-right text-sm font-medium text-foreground hover:underline"
+                  >
+                    <span>{user.fullName}</span>
+                    <UserBadgeTitle badgeCode={user.equippedBadgeCode} />
+                  </Link>
+                  {user.roles.map((role) => (
+                    <RoleBadge key={role} role={role} />
+                  ))}
+                </div>
+                <form action={logoutAction}>
+                  <Button type="submit" variant="outline" size="sm">
+                    <LogOut className="h-4 w-4" />
+                    <span className="hidden sm:inline">Đăng xuất</span>
+                  </Button>
+                </form>
+              </div>
+            </header>
+
+            <main className="mx-auto min-w-0 w-full max-w-7xl flex-1 overflow-x-clip p-4 sm:p-6">
+              {children}
+            </main>
+          </div>
+        </div>
+      </GamificationProvider>
+    </WorkspacePresenceProvider>
   );
 }

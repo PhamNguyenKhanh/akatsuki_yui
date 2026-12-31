@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { WORKSPACE_PRESENCE_CHANNEL } from "@/lib/pusher-channels";
 import { getPusherServer } from "@/lib/pusher-server";
 import { uuidSchema } from "@/lib/validations/common";
 import { PERMISSIONS } from "@/modules/authorization/constants";
@@ -32,6 +33,17 @@ export async function POST(request: NextRequest) {
 
     if (!socketId || !channelName) {
       return NextResponse.json({ error: "Missing socket_id or channel_name." }, { status: 400 });
+    }
+
+    if (channelName === WORKSPACE_PRESENCE_CHANNEL) {
+      const authResponse = pusher.authorizeChannel(socketId, channelName, {
+        user_id: actor.userId,
+        user_info: {
+          fullName: actor.fullName,
+          roles: actor.roles,
+        },
+      });
+      return NextResponse.json(authResponse);
     }
 
     if (channelName.startsWith("private-user-")) {

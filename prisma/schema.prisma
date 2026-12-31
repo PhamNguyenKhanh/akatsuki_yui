@@ -24,6 +24,9 @@ model User {
   equippedBadgeCode    GamificationBadgeCode?
   status               UserStatus       @default(PENDING)
   tokenVersion         Int              @default(0)
+  lastSeenAt           DateTime?
+  lastActivePath       String?          @db.VarChar(255)
+  lastOnlineNotifiedAt DateTime?
   approvedAt           DateTime?
   approvedById         String?          @db.Uuid
   approvedBy           User?            @relation("UserApprover", fields: [approvedById], references: [id], onDelete: SetNull)
@@ -68,6 +71,7 @@ model User {
 
   @@index([status])
   @@index([createdAt])
+  @@index([lastSeenAt])
 }
 
 model Role {
@@ -479,6 +483,7 @@ enum NotificationType {
   PROJECT_LEADER_CHANGED
   TASK_DEADLINE_REMINDER
   KUDOS_RECEIVED
+  USER_ONLINE
   SYSTEM
 }
 
