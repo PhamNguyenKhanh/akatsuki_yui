@@ -80,6 +80,7 @@ export interface ProjectGamificationOverviewDTO {
   projectName: string;
   projectStatus: ProjectStatus;
   streak: TeamStreakDTO;
+  personalStreak: TeamStreakDTO;
   momentum: SprintMomentumDTO;
   badges: ComputedBadgeSlotDTO[];
   recentKudos: TeamKudosDTO[];
@@ -141,6 +142,7 @@ export interface ProfileBadgeCollectionItemDTO {
 
 export interface MyGamificationProfileDTO {
   equippedBadgeCode: GamificationBadgeCodeValue | null;
+  personalStreak: TeamStreakDTO;
   totalEarnedBadges: number;
   unlockedBadgeTypesCount: number;
   collection: ProfileBadgeCollectionItemDTO[];
@@ -668,7 +670,13 @@ export async function getProjectGamificationOverviewService(
         status: TaskStatus.DONE,
         completedAt: { gte: oneYearAgo },
       },
-      select: { completedAt: true },
+      select: {
+        completedAt: true,
+        assignees: {
+          where: { removedAt: null },
+          select: { userId: true },
+        },
+      },
     }),
     prisma.taskHistory.findMany({
       where: {
@@ -678,7 +686,7 @@ export async function getProjectGamificationOverviewService(
         },
         createdAt: { gte: oneYearAgo },
       },
-      select: { createdAt: true },
+      select: { createdAt: true, actorId: true },
     }),
     prisma.taskSubtask.findMany({
       where: {
@@ -689,7 +697,7 @@ export async function getProjectGamificationOverviewService(
           { completedAt: null, updatedAt: { gte: oneYearAgo } },
         ],
       },
-      select: { completedAt: true, updatedAt: true },
+      select: { completedAt: true, updatedAt: true, completedById: true },
     }),
     prisma.sprint.findFirst({
       where: { projectId: validProjectId, status: SprintStatus.ACTIVE },
@@ -717,11 +725,15 @@ export async function getProjectGamificationOverviewService(
   ]);
 
   const activityDates: Date[] = [];
+  const personalActivityDates: Date[] = [];
   let completedLast7Days = 0;
 
   for (const row of doneTaskTimestamps) {
     if (row.completedAt) {
       activityDates.push(row.completedAt);
+      if (row.assignees.some((assignee) => assignee.userId === actor.userId)) {
+        personalActivityDates.push(row.completedAt);
+      }
       if (row.completedAt >= sevenDaysAgo) {
         completedLast7Days += 1;
       }
@@ -729,12 +741,20 @@ export async function getProjectGamificationOverviewService(
   }
   for (const row of streakHistories) {
     activityDates.push(row.createdAt);
+    if (row.actorId === actor.userId) {
+      personalActivityDates.push(row.createdAt);
+    }
   }
   for (const row of completedSubtaskTimestamps) {
-    activityDates.push(row.completedAt ?? row.updatedAt);
+    const timestamp = row.completedAt ?? row.updatedAt;
+    activityDates.push(timestamp);
+    if (row.completedById === actor.userId) {
+      personalActivityDates.push(timestamp);
+    }
   }
 
   const streak = computeTeamStreak(activityDates, now);
+  const personalStreak = computeTeamStreak(personalActivityDates, now);
   const momentum = computeSprintMomentum({
     activeSprint: activeSprint
       ? {
@@ -760,6 +780,7 @@ export async function getProjectGamificationOverviewService(
     projectName: project.name,
     projectStatus: project.status,
     streak,
+    personalStreak,
     momentum,
     badges: scopeResult.badges,
     recentKudos: recentKudosRows.map(mapKudosRow),
@@ -1148,7 +1169,18 @@ export async function sendProjectKudosService(
 export async function getMyGamificationProfileService(
   actor: AuthContext
 ): Promise<MyGamificationProfileDTO> {
-  const [userRow, badgeRows, receivedKudosRows, sentKudosCount] = await Promise.all([
+  const now = new Date();
+  const oneYearAgo = new Date(now.getTime() - 365 * DAY_MS);
+
+  const [
+    userRow,
+    badgeRows,
+    receivedKudosRows,
+    sentKudosCount,
+    personalDoneTaskRows,
+    personalHistoryRows,
+    personalSubtaskRows,
+  ] = await Promise.all([
     prisma.user.findUnique({
       where: { id: actor.userId },
       select: { equippedBadgeCode: true },
@@ -1176,7 +1208,52 @@ export async function getMyGamificationProfileService(
     prisma.teamKudos.count({
       where: { senderId: actor.userId },
     }),
+    prisma.task.findMany({
+      where: {
+        status: TaskStatus.DONE,
+        completedAt: { gte: oneYearAgo },
+        assignees: {
+          some: { userId: actor.userId, removedAt: null },
+        },
+      },
+      select: { completedAt: true },
+    }),
+    prisma.taskHistory.findMany({
+      where: {
+        actorId: actor.userId,
+        action: {
+          in: [TaskHistoryAction.REVIEW_SUBMITTED, TaskHistoryAction.REVIEW_APPROVED],
+        },
+        createdAt: { gte: oneYearAgo },
+      },
+      select: { createdAt: true },
+    }),
+    prisma.taskSubtask.findMany({
+      where: {
+        completedById: actor.userId,
+        isCompleted: true,
+        OR: [
+          { completedAt: { gte: oneYearAgo } },
+          { completedAt: null, updatedAt: { gte: oneYearAgo } },
+        ],
+      },
+      select: { completedAt: true, updatedAt: true },
+    }),
   ]);
+
+  const personalActivityDates: Date[] = [];
+  for (const row of personalDoneTaskRows) {
+    if (row.completedAt) {
+      personalActivityDates.push(row.completedAt);
+    }
+  }
+  for (const row of personalHistoryRows) {
+    personalActivityDates.push(row.createdAt);
+  }
+  for (const row of personalSubtaskRows) {
+    personalActivityDates.push(row.completedAt ?? row.updatedAt);
+  }
+  const personalStreak = computeTeamStreak(personalActivityDates, now);
 
   const equippedBadgeCode =
     (userRow?.equippedBadgeCode as GamificationBadgeCodeValue | null) ?? null;
@@ -1209,6 +1286,7 @@ export async function getMyGamificationProfileService(
 
   return {
     equippedBadgeCode,
+    personalStreak,
     totalEarnedBadges: badgeRows.length,
     unlockedBadgeTypesCount: collection.filter((item) => item.earnedCount > 0).length,
     collection,

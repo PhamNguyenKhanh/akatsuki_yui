@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Check, HeartHandshake, Loader2, Lock, Sparkles, Trophy, X } from "lucide-react";
 import { toast } from "sonner";
 import { useGamification } from "@/components/gamification/gamification-provider";
+import { StreakPulseBlock } from "@/components/gamification/streak-pulse-block";
 import { UserBadgeTitle } from "@/components/gamification/user-badge-title";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -63,6 +64,27 @@ export function ProfileGamificationPanel({
 
   return (
     <div className="space-y-6">
+      <Card className="overflow-hidden border-emerald-200/80 bg-gradient-to-br from-emerald-50/50 via-card to-amber-50/30 dark:border-emerald-900/50 dark:from-emerald-950/20 dark:via-card dark:to-amber-950/15">
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <Sparkles className="h-5 w-5 text-emerald-500" />
+            Chuỗi hoạt động cá nhân
+          </CardTitle>
+          <CardDescription>
+            Tổng hợp tiến độ của bạn trên toàn bộ Project tham gia · Nghỉ cuối tuần không gãy chuỗi,
+            làm thêm cuối tuần được cộng điểm chuỗi!
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <StreakPulseBlock
+            streak={initialData.personalStreak}
+            title="Chuỗi cá nhân (Toàn workspace)"
+            recordLabel="Kỷ lục cá nhân"
+            variant="personal"
+          />
+        </CardContent>
+      </Card>
+
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-start justify-between gap-3">

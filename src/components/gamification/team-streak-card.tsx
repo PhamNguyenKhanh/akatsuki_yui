@@ -2,9 +2,10 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Flame, HeartHandshake, Sparkles, Trophy } from "lucide-react";
+import { HeartHandshake, Sparkles, Trophy } from "lucide-react";
 import { useGamification } from "@/components/gamification/gamification-provider";
 import { KudosDialog } from "@/components/gamification/kudos-dialog";
+import { StreakPulseBlock } from "@/components/gamification/streak-pulse-block";
 import { UserBadgeTitle } from "@/components/gamification/user-badge-title";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -34,7 +35,7 @@ export function TeamStreakCard({ overview, showBadgesLink = true }: TeamStreakCa
     return null;
   }
 
-  const { streak, momentum, badges } = overview;
+  const { streak, personalStreak, momentum, badges } = overview;
   const unlockedBadgesCount = badges.filter((b) => b.status === "UNLOCKED").length;
 
   return (
@@ -79,72 +80,22 @@ export function TeamStreakCard({ overview, showBadgesLink = true }: TeamStreakCa
         </CardHeader>
 
         <CardContent className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4 lg:grid-cols-3">
             {/* Team Streak Block */}
-            <div className="rounded-xl border border-border/80 bg-background/80 p-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-orange-100 text-orange-600 dark:bg-orange-950/70 dark:text-orange-400">
-                    <Flame className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="text-2xl font-bold tracking-tight text-foreground">
-                        {streak.currentStreakDays}
-                      </span>
-                      <span className="text-xs font-medium text-muted-foreground">
-                        ngày liên tiếp
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-muted-foreground">
-                      Kỷ lục nhóm: <strong>{streak.longestStreakDays} ngày</strong>
-                      {streak.activeToday
-                        ? " · Hôm nay đã có tiến độ ✅"
-                        : " · Chờ hoạt động hôm nay"}
-                    </p>
-                  </div>
-                </div>
-              </div>
+            <StreakPulseBlock
+              streak={streak}
+              title="Chuỗi nhóm"
+              recordLabel="Kỷ lục nhóm"
+              variant="team"
+            />
 
-              {/* 7-day activity dots */}
-              <div className="mt-3 grid grid-cols-7 gap-1.5">
-                {streak.recentWeekActivity.map((day) => (
-                  <div
-                    key={day.ymd}
-                    title={`${day.dayLabel} (${day.ymd}): ${
-                      day.hasActivity
-                        ? "Có đẩy tiến độ"
-                        : day.isWeekend
-                          ? "Cuối tuần (nghỉ không gãy chuỗi)"
-                          : "Chưa ghi nhận hoạt động"
-                    }`}
-                    className="flex flex-col items-center gap-1"
-                  >
-                    <span
-                      className={cn(
-                        "flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-medium transition-colors",
-                        day.hasActivity
-                          ? "bg-orange-500 text-white shadow-xs"
-                          : day.isWeekend
-                            ? "border border-dashed border-muted-foreground/40 bg-muted/40 text-muted-foreground"
-                            : "bg-muted text-muted-foreground",
-                        day.isToday && "ring-2 ring-amber-400 ring-offset-1 ring-offset-background"
-                      )}
-                    >
-                      {day.hasActivity ? "🔥" : day.isWeekend ? "·" : ""}
-                    </span>
-                    <span
-                      className={cn(
-                        "text-[10px]",
-                        day.isToday ? "font-semibold text-foreground" : "text-muted-foreground"
-                      )}
-                    >
-                      {day.dayLabel}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
+            {/* Personal Streak Block (Project-scoped) */}
+            <StreakPulseBlock
+              streak={personalStreak}
+              title="Chuỗi của bạn"
+              recordLabel="Kỷ lục cá nhân"
+              variant="personal"
+            />
 
             {/* Sprint Momentum Block */}
             <div className="flex flex-col justify-between rounded-xl border border-border/80 bg-background/80 p-3.5">
