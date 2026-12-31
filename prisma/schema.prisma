@@ -64,6 +64,7 @@ model User {
   updatedWeeklyReports  ProjectWeeklyReport[]    @relation("UserUpdatedWeeklyReports")
   hiddenTasks           Task[]                   @relation("TaskHiddenBy")
   hiddenSprints         Sprint[]                 @relation("SprintHiddenBy")
+  dailyStandups         DailyStandup[]           @relation("UserDailyStandups")
   activityLogs          ActivityLog[]
   auditLogs            AuditLog[]
   createdAt            DateTime         @default(now())
@@ -209,6 +210,7 @@ model Project {
   userBadges      UserBadge[]
   kudos           TeamKudos[]
   weeklyReports   ProjectWeeklyReport[]
+  dailyStandups   DailyStandup[]
   activityLogs    ActivityLog[]
   archivedAt    DateTime?
   createdAt     DateTime         @default(now())
@@ -484,6 +486,7 @@ enum NotificationType {
   PROJECT_LEADER_CHANGED
   TASK_DEADLINE_REMINDER
   TASK_NUDGE
+  STANDUP_BLOCKER
   KUDOS_RECEIVED
   USER_ONLINE
   SYSTEM
@@ -847,4 +850,24 @@ model ProjectWeeklyReport {
   @@index([projectId, status, fromDate(sort: Desc), createdAt(sort: Desc)])
   @@index([projectId, createdAt(sort: Desc)])
   @@index([createdById])
+}
+
+model DailyStandup {
+  id               String   @id @default(uuid()) @db.Uuid
+  projectId        String   @db.Uuid
+  userId           String   @db.Uuid
+  standupDate      DateTime @db.Date
+  yesterdaySummary String   @db.Text
+  todayPlan        String   @db.Text
+  blockers         String?  @db.Text
+  hasBlocker       Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation("UserDailyStandups", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId, standupDate])
+  @@index([projectId, standupDate])
+  @@index([userId, standupDate])
 }

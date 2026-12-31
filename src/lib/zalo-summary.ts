@@ -360,3 +360,60 @@ export function formatSprintWrappedZaloSummary(input: SprintWrappedZaloSummaryIn
 
   return lines.join("\n");
 }
+
+export interface DailyStandupZaloEntry {
+  memberName: string;
+  yesterdaySummary: string;
+  todayPlan: string;
+  blockers?: string | null;
+  hasBlocker: boolean;
+}
+
+export interface DailyStandupZaloSummaryInput {
+  projectName: string;
+  dateLabel: string;
+  entries: DailyStandupZaloEntry[];
+  missingMemberNames: string[];
+  standupUrl?: string;
+}
+
+/**
+ * Formats a team's Daily Standup Check-in summary for pasting into Zalo group chat.
+ */
+export function formatDailyStandupZaloSummary(input: DailyStandupZaloSummaryInput): string {
+  const lines: string[] = [];
+  const blockerCount = input.entries.filter((e) => e.hasBlocker).length;
+
+  lines.push(`📋 DAILY CHECK-IN — ${input.projectName} (${input.dateLabel})`);
+  lines.push(
+    `✅ Đã check-in: ${input.entries.length}/${input.entries.length + input.missingMemberNames.length} thành viên` +
+      (blockerCount > 0 ? ` · 🚨 ${blockerCount} đang bị kẹt` : "")
+  );
+
+  if (input.entries.length === 0) {
+    lines.push("");
+    lines.push("Chưa có thành viên nào check-in trong ngày hôm nay.");
+  } else {
+    for (const entry of input.entries) {
+      lines.push("");
+      lines.push(entry.hasBlocker ? `🚨 ${entry.memberName} (ĐANG BỊ KẸT)` : `👤 ${entry.memberName}`);
+      lines.push(`• Hôm qua: ${entry.yesterdaySummary.replace(/\r?\n+/g, "; ").trim()}`);
+      lines.push(`• Hôm nay: ${entry.todayPlan.replace(/\r?\n+/g, "; ").trim()}`);
+      if (entry.hasBlocker && entry.blockers?.trim()) {
+        lines.push(`• 🚧 Block: ${entry.blockers.replace(/\r?\n+/g, "; ").trim()}`);
+      }
+    }
+  }
+
+  if (input.missingMemberNames.length > 0) {
+    lines.push("");
+    lines.push(`⏳ Chưa check-in: ${input.missingMemberNames.join(", ")}`);
+  }
+
+  if (input.standupUrl) {
+    lines.push("");
+    lines.push(`👉 Xem chi tiết: ${input.standupUrl}`);
+  }
+
+  return lines.join("\n");
+}

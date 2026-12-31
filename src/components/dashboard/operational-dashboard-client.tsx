@@ -30,6 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { DailyStandupQuickCard } from "@/components/dashboard/daily-standup-quick-card";
 import { MyDayFocusCard } from "@/components/dashboard/my-day-focus-card";
 import { StaleTaskRadarCard } from "@/components/dashboard/stale-task-radar-card";
 import { TeamStreakCard } from "@/components/gamification/team-streak-card";
@@ -380,6 +381,11 @@ export function OperationalDashboardClient({
             </CardContent>
           )}
         </Card>
+      )}
+
+      {/* Daily Standup 30s Quick Check-in */}
+      {dashboard.todayStandup && (
+        <DailyStandupQuickCard standup={dashboard.todayStandup} />
       )}
 
       {/* Stale Task Radar (>= 48h / >= 72h without activity) */}

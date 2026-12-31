@@ -25,6 +25,7 @@ const TYPE_BADGE_LABELS: Record<NotificationType, string> = {
   TASK_COMMENT_MENTION: "Nhắc đến bạn trong bình luận Task",
   TASK_DEADLINE_REMINDER: "Nhắc hạn Deadline Task",
   TASK_NUDGE: "Nhắc nhẹ tiến độ Task",
+  STANDUP_BLOCKER: "Cảnh báo Blocker trong Daily Check-in",
   KUDOS_RECEIVED: "Lời cảm ơn Kudos mới",
   USER_ONLINE: "Thành viên trực tuyến",
   SYSTEM: "Thông báo Hệ thống",

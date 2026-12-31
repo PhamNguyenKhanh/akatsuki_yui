@@ -35,6 +35,10 @@ import {
   getStaleTasksForProject,
   type StaleTaskItemDTO,
 } from "@/modules/tasks/task-stale.service";
+import {
+  getDashboardTodayStandupService,
+  type DashboardTodayStandupDTO,
+} from "@/modules/standups/standup.service";
 import { dashboardQuerySchema } from "@/modules/dashboard/dashboard.schema";
 import type { AuthContext } from "@/types/auth";
 
@@ -97,6 +101,7 @@ export interface OperationalDashboardDTO {
   sprintSummary: DashboardSprintSummaryDTO | null;
   activeSprints: DashboardSprintSummaryDTO[];
   staleTasks: StaleTaskItemDTO[];
+  todayStandup: DashboardTodayStandupDTO | null;
   myAssignedTasks: MyAssignedTaskDTO[];
   recentActivity: {
     items: ActivityFeedPageDTO["items"];
@@ -270,44 +275,47 @@ export async function getOperationalDashboardService(
       sprintSummary: null,
       activeSprints: [],
       staleTasks: [],
+      todayStandup: null,
       myAssignedTasks,
       recentActivity: null,
     };
   }
 
-  const [rawTaskSummary, projectSprints, recentActivityFeed, staleTasks] = await Promise.all([
-    canReadTasks ? taskRepository.findProjectTaskStats(selected.id) : Promise.resolve(null),
-    canReadSprints
-      ? prisma.sprint.findMany({
-          where: {
-            projectId: selected.id,
-            ...VISIBLE_SPRINT_WHERE,
-            status: { in: [SprintStatus.ACTIVE, SprintStatus.PLANNED, SprintStatus.COMPLETED] },
-          },
-          orderBy: [{ startDate: "desc" }, { createdAt: "desc" }],
-          take: 50,
-          select: {
-            id: true,
-            name: true,
-            status: true,
-            startDate: true,
-            endDate: true,
-            tasks: {
-              where: { isHidden: false },
-              select: {
-                status: true,
-                deadline: true,
-                estimateHours: true,
+  const [rawTaskSummary, projectSprints, recentActivityFeed, staleTasks, todayStandup] =
+    await Promise.all([
+      canReadTasks ? taskRepository.findProjectTaskStats(selected.id) : Promise.resolve(null),
+      canReadSprints
+        ? prisma.sprint.findMany({
+            where: {
+              projectId: selected.id,
+              ...VISIBLE_SPRINT_WHERE,
+              status: { in: [SprintStatus.ACTIVE, SprintStatus.PLANNED, SprintStatus.COMPLETED] },
+            },
+            orderBy: [{ startDate: "desc" }, { createdAt: "desc" }],
+            take: 50,
+            select: {
+              id: true,
+              name: true,
+              status: true,
+              startDate: true,
+              endDate: true,
+              tasks: {
+                where: { isHidden: false },
+                select: {
+                  status: true,
+                  deadline: true,
+                  estimateHours: true,
+                },
               },
             },
-          },
-        })
-      : Promise.resolve([]),
-    canReadActivity
-      ? listUnifiedActivityService(actor, { projectId: selected.id, limit: 15 })
-      : Promise.resolve(null),
-    canReadTasks ? getStaleTasksForProject(selected.id, referenceNow) : Promise.resolve([]),
-  ]);
+          })
+        : Promise.resolve([]),
+      canReadActivity
+        ? listUnifiedActivityService(actor, { projectId: selected.id, limit: 15 })
+        : Promise.resolve(null),
+      canReadTasks ? getStaleTasksForProject(selected.id, referenceNow) : Promise.resolve([]),
+      getDashboardTodayStandupService(actor, selected.id, referenceNow),
+    ]);
 
   let taskSummary: OperationalDashboardDTO["taskSummary"] = null;
   if (rawTaskSummary) {
@@ -386,6 +394,7 @@ export async function getOperationalDashboardService(
     sprintSummary: chosenSprintDto,
     activeSprints: activeSprintDtos,
     staleTasks,
+    todayStandup,
     myAssignedTasks,
     recentActivity: recentActivityFeed
       ? {

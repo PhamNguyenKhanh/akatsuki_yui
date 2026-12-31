@@ -10,6 +10,7 @@ import {
   CalendarRange,
   CheckSquare,
   ChevronDown,
+  ClipboardCheck,
   FileDown,
   FileText,
   FolderKanban,
@@ -49,7 +50,7 @@ export interface SidebarActiveProject {
 }
 
 export interface SidebarSubNavItem {
-  key: "tasks" | "sprints" | "kanban" | "backlog" | "schedule" | "meetings" | "minutes";
+  key: "tasks" | "sprints" | "kanban" | "backlog" | "schedule" | "meetings" | "minutes" | "standup";
   label: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -200,6 +201,13 @@ const ACTIVE_PROJECT_QUICK_LINK_SPECS: readonly ActiveProjectQuickLinkSpec[] = [
     segment: "minutes",
     icon: FileText,
     requiredPermissions: [PERMISSIONS.MEETING_READ],
+  },
+  {
+    key: "standup",
+    label: "Daily Check-in",
+    segment: "standup",
+    icon: ClipboardCheck,
+    requiredPermissions: [PERMISSIONS.PROJECT_READ],
   },
 ];
 
