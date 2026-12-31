@@ -26,6 +26,7 @@ import { TaskAssigneesCard } from "@/components/tasks/task-assignees-card";
 import { TaskCommentsPanel } from "@/components/tasks/task-comments-panel";
 import { TaskDependenciesCard } from "@/components/tasks/task-dependencies-card";
 import { TaskHistoryTimeline } from "@/components/tasks/task-history-timeline";
+import { TaskNudgeButton } from "@/components/tasks/task-nudge-button";
 import { TaskSubtasksCard } from "@/components/tasks/task-subtasks-card";
 import type { TaskAssignableMemberOption } from "@/components/tasks/task-list-client";
 import { TaskReviewModal, type TaskReviewModalMode } from "@/components/tasks/task-review-modal";
@@ -326,6 +327,11 @@ export function TaskDetailPanel({
                 isHidden={Boolean(task.isHidden)}
               />
             )}
+            {!isArchived &&
+              !task.isHidden &&
+              (task.status === TaskStatus.IN_PROGRESS || task.status === TaskStatus.REVIEW) && (
+                <TaskNudgeButton taskId={task.id} status={task.status} size="sm" />
+              )}
             {kudosContext && !isArchived ? (
               <TaskKudosButton
                 projectId={task.projectId}

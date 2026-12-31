@@ -54,9 +54,12 @@ __pycache__/
 /docs/
 /doc/
 /markdown/
+/markdown-v2/
 /report/
 /*-IMPLEMENTATION-PLAN.md
 /*-IMPLEMENTATION-REPORT.md
 
 # App-desktop
 /app-desktop/
+# Added by code-review-graph
+.code-review-graph/

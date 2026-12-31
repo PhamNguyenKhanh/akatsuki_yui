@@ -17,6 +17,10 @@ import {
   taskSummarySelect,
   type TaskSummaryDTO,
 } from "@/modules/tasks/task.repository";
+import {
+  getStaleTasksForProject,
+  type StaleTaskItemDTO,
+} from "@/modules/tasks/task-stale.service";
 import type { AuthContext } from "@/types/auth";
 
 export interface KanbanTaskPermissionsDTO {
@@ -52,6 +56,7 @@ export interface KanbanBoardDTO {
   truncated: boolean;
   columns: KanbanBoardColumnsDTO;
   counts: Record<TaskStatus, number>;
+  staleTasks: StaleTaskItemDTO[];
   capabilities: {
     isArchived: boolean;
     isLeaderOrAdmin: boolean;
@@ -130,7 +135,7 @@ export async function getKanbanBoardService(
     now
   );
 
-  const [totalMatchingCount, rows] = await Promise.all([
+  const [totalMatchingCount, rows, staleTasks] = await Promise.all([
     prisma.task.count({ where }),
     prisma.task.findMany({
       where,
@@ -138,6 +143,7 @@ export async function getKanbanBoardService(
       take: MAX_KANBAN_CARDS,
       select: taskSummarySelect,
     }),
+    getStaleTasksForProject(validProjectId, now),
   ]);
 
   const isArchived = project.status === ProjectStatus.ARCHIVED;
@@ -196,6 +202,7 @@ export async function getKanbanBoardService(
       REVIEW: columns.REVIEW.length,
       DONE: columns.DONE.length,
     },
+    staleTasks,
     capabilities: {
       isArchived,
       isLeaderOrAdmin,

@@ -3,14 +3,16 @@
 import * as React from "react";
 import Link from "next/link";
 import { TaskStatus } from "@prisma/client";
-import { Calendar, CheckCircle2, GripVertical, Link2, Play, Send, XCircle } from "lucide-react";
+import { Calendar, CheckCircle2, Clock, GripVertical, Link2, Play, Send, XCircle } from "lucide-react";
 import { TaskPriorityBadge } from "@/components/shared/status-badge";
 import { SubtaskProgressBadge } from "@/components/tasks/subtask-progress-badge";
+import { TaskNudgeButton } from "@/components/tasks/task-nudge-button";
 import type { TaskReviewModalMode } from "@/components/tasks/task-review-modal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { KanbanCardItemDTO } from "@/modules/sprints/kanban.service";
+import type { StaleTaskItemDTO } from "@/modules/tasks/task-stale.service";
 
 function formatDateVi(value: Date | string): string {
   const date = typeof value === "string" ? new Date(value) : value;
@@ -23,6 +25,7 @@ function formatDateVi(value: Date | string): string {
 interface KanbanTaskCardProps {
   projectId: string;
   card: KanbanCardItemDTO;
+  staleInfo?: StaleTaskItemDTO | null;
   isArchived: boolean;
   isBusy: boolean;
   isDragging: boolean;
@@ -35,6 +38,7 @@ interface KanbanTaskCardProps {
 export function KanbanTaskCard({
   projectId,
   card,
+  staleInfo = null,
   isArchived,
   isBusy,
   isDragging,
@@ -43,6 +47,10 @@ export function KanbanTaskCard({
   onStartProgress,
   onOpenReviewModal,
 }: KanbanTaskCardProps) {
+  const showNudge =
+    !isArchived &&
+    (card.status === TaskStatus.REVIEW ||
+      (card.status === TaskStatus.IN_PROGRESS && Boolean(staleInfo)));
   const canDrag =
     !isArchived &&
     !isBusy &&
@@ -110,6 +118,16 @@ export function KanbanTaskCard({
         </span>
 
         {card.estimateHours !== null && <span>· {card.estimateHours}h</span>}
+
+        {staleInfo && (
+          <Badge
+            variant="outline"
+            className="inline-flex items-center gap-1 border-amber-300 bg-amber-50 text-[11px] text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/55 dark:text-amber-300"
+          >
+            <Clock className="h-3 w-3 shrink-0" />
+            <span>Đứng hình {Math.floor(staleInfo.staleHours / 24)} ngày</span>
+          </Badge>
+        )}
 
         {card.blockedByCount > 0 && card.status !== TaskStatus.DONE && (() => {
           const blockers = card.blockedByTasks ?? [];
@@ -216,6 +234,15 @@ export function KanbanTaskCard({
                 <span>Từ chối</span>
               </Button>
             </>
+          )}
+
+          {showNudge && (
+            <TaskNudgeButton
+              taskId={card.id}
+              status={card.status}
+              initialCooldownMinutes={staleInfo?.cooldownRemainingMinutes ?? 0}
+              size="xs"
+            />
           )}
         </div>
       )}

@@ -31,6 +31,10 @@ import type {
 } from "@/modules/tasks/task.repository";
 import { taskRepository } from "@/modules/tasks/task.repository";
 import { listMyAssignedTasksService } from "@/modules/tasks/task.service";
+import {
+  getStaleTasksForProject,
+  type StaleTaskItemDTO,
+} from "@/modules/tasks/task-stale.service";
 import { dashboardQuerySchema } from "@/modules/dashboard/dashboard.schema";
 import type { AuthContext } from "@/types/auth";
 
@@ -92,6 +96,7 @@ export interface OperationalDashboardDTO {
   timelineProgress: ProjectTimelineProgressDTO | null;
   sprintSummary: DashboardSprintSummaryDTO | null;
   activeSprints: DashboardSprintSummaryDTO[];
+  staleTasks: StaleTaskItemDTO[];
   myAssignedTasks: MyAssignedTaskDTO[];
   recentActivity: {
     items: ActivityFeedPageDTO["items"];
@@ -264,12 +269,13 @@ export async function getOperationalDashboardService(
       timelineProgress: null,
       sprintSummary: null,
       activeSprints: [],
+      staleTasks: [],
       myAssignedTasks,
       recentActivity: null,
     };
   }
 
-  const [rawTaskSummary, projectSprints, recentActivityFeed] = await Promise.all([
+  const [rawTaskSummary, projectSprints, recentActivityFeed, staleTasks] = await Promise.all([
     canReadTasks ? taskRepository.findProjectTaskStats(selected.id) : Promise.resolve(null),
     canReadSprints
       ? prisma.sprint.findMany({
@@ -300,6 +306,7 @@ export async function getOperationalDashboardService(
     canReadActivity
       ? listUnifiedActivityService(actor, { projectId: selected.id, limit: 15 })
       : Promise.resolve(null),
+    canReadTasks ? getStaleTasksForProject(selected.id, referenceNow) : Promise.resolve([]),
   ]);
 
   let taskSummary: OperationalDashboardDTO["taskSummary"] = null;
@@ -378,6 +385,7 @@ export async function getOperationalDashboardService(
     timelineProgress,
     sprintSummary: chosenSprintDto,
     activeSprints: activeSprintDtos,
+    staleTasks,
     myAssignedTasks,
     recentActivity: recentActivityFeed
       ? {

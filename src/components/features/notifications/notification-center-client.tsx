@@ -32,6 +32,7 @@ export const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
   TASK_REVIEW_REJECTED: "Task cần chỉnh sửa",
   TASK_COMMENT_MENTION: "Nhắc tên trong Task",
   TASK_DEADLINE_REMINDER: "Nhắc hạn Deadline",
+  TASK_NUDGE: "Nhắc nhẹ Task",
   KUDOS_RECEIVED: "Nhận được Kudos",
   USER_ONLINE: "Thành viên trực tuyến",
   SYSTEM: "Hệ thống",

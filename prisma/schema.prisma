@@ -331,6 +331,7 @@ model Task {
   referenceLinks Json?
   progressNotes  String?          @db.Text
   completedAt    DateTime?
+  lastNudgedAt   DateTime?
   isHidden       Boolean          @default(false)
   hiddenAt       DateTime?
   hiddenById     String?          @db.Uuid
@@ -482,6 +483,7 @@ enum NotificationType {
   PROJECT_MEMBER_REMOVED
   PROJECT_LEADER_CHANGED
   TASK_DEADLINE_REMINDER
+  TASK_NUDGE
   KUDOS_RECEIVED
   USER_ONLINE
   SYSTEM

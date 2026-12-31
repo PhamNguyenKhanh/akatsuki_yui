@@ -1,0 +1,5 @@
+-- AlterEnum
+ALTER TYPE "NotificationType" ADD VALUE IF NOT EXISTS 'TASK_NUDGE';
+
+-- AlterTable
+ALTER TABLE "Task" ADD COLUMN IF NOT EXISTS "lastNudgedAt" TIMESTAMP(3);

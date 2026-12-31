@@ -31,6 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { MyDayFocusCard } from "@/components/dashboard/my-day-focus-card";
+import { StaleTaskRadarCard } from "@/components/dashboard/stale-task-radar-card";
 import { TeamStreakCard } from "@/components/gamification/team-streak-card";
 import { CopyZaloButton } from "@/components/shared/copy-zalo-button";
 import { ProjectStatusBadge, RoleBadge, SprintStatusBadge } from "@/components/shared/status-badge";
@@ -379,6 +380,15 @@ export function OperationalDashboardClient({
             </CardContent>
           )}
         </Card>
+      )}
+
+      {/* Stale Task Radar (>= 48h / >= 72h without activity) */}
+      {permissions.canReadTasks && selectedProject && (
+        <StaleTaskRadarCard
+          staleTasks={dashboard.staleTasks}
+          isReadOnly={selectedProject.isReadOnly}
+          variant="dashboard"
+        />
       )}
 
       {/* Middle Grid: Sprint Progress + My Assigned Tasks */}

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ProjectStatus, TaskPriority, TaskStatus } from "@prisma/client";
 import { AlertCircle, Layers, Search, UserCheck } from "lucide-react";
 import { toast } from "sonner";
+import { StaleTaskRadarCard } from "@/components/dashboard/stale-task-radar-card";
 import { KanbanTaskCard } from "@/components/kanban/kanban-task-card";
 import type { TaskAssignableMemberOption } from "@/components/tasks/task-list-client";
 import { TaskReviewModal, type TaskReviewModalMode } from "@/components/tasks/task-review-modal";
@@ -151,6 +152,10 @@ export function KanbanBoardClient({
 
   const isArchived = board.project.status === ProjectStatus.ARCHIVED;
   const isMyTasksOnly = assigneeFilter === currentUserId;
+  const staleById = React.useMemo(
+    () => new Map(board.staleTasks.map((item) => [item.id, item])),
+    [board.staleTasks]
+  );
 
   React.useEffect(() => {
     if (initialFilters.assigneeId || initialFilters.unassignedOnly) {
@@ -515,6 +520,14 @@ export function KanbanBoardClient({
         </Alert>
       )}
 
+      {board.staleTasks.length > 0 && (
+        <StaleTaskRadarCard
+          staleTasks={board.staleTasks}
+          isReadOnly={isArchived}
+          variant="kanban"
+        />
+      )}
+
       {/* 4 Fixed Columns Kanban Board */}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {KANBAN_COLUMNS.map((col) => {
@@ -571,6 +584,7 @@ export function KanbanBoardClient({
                       key={card.id}
                       projectId={projectId}
                       card={card}
+                      staleInfo={staleById.get(card.id) ?? null}
                       isArchived={isArchived}
                       isBusy={busyTaskId === card.id}
                       isDragging={draggingCard?.id === card.id}

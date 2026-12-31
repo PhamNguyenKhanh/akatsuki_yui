@@ -540,6 +540,7 @@ const REALTIME_NOTIFICATION_TYPES = new Set<NotificationType>([
   NotificationType.TASK_REVIEW_APPROVED,
   NotificationType.TASK_REVIEW_REJECTED,
   NotificationType.TASK_DEADLINE_REMINDER,
+  NotificationType.TASK_NUDGE,
   NotificationType.ACCOUNT_REGISTERED,
   NotificationType.ACCOUNT_APPROVED,
   NotificationType.ACCOUNT_REJECTED,
